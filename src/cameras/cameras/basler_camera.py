@@ -86,7 +86,7 @@ class BaslerCamera(Node):
 
         self.declare_parameter(
             'get_image_timeout_s',
-            5.0,
+            10.0,
             ParameterDescriptor(
                 description='Seconds a get_image / get_image_raw goal waits for a new frame.'
             ),
