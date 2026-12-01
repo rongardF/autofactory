@@ -54,11 +54,6 @@ def generate_launch_description() -> LaunchDescription:
             default_value='',
             description='Base URL of the production manager REST service.',
         ),
-        DeclareLaunchArgument(
-            'use_sim_time',
-            default_value='false',
-            description='Use simulation clock time.',
-        ),
     ]
     node = Node(
         package='production_manager',
@@ -82,10 +77,6 @@ def generate_launch_description() -> LaunchDescription:
                 'manager_service_url': ParameterValue(
                     LaunchConfiguration('manager_service_url'),
                     value_type=str,
-                ),
-                'use_sim_time': ParameterValue(
-                    LaunchConfiguration('use_sim_time'),
-                    value_type=bool,
                 ),
             }
         ],

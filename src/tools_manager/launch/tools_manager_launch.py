@@ -293,7 +293,6 @@ def generate_launch_description():
             parameters=[
                 {
                     "simulated": simulated,
-                    "use_sim_time": simulated,
                     "parent_frame_id": LaunchConfiguration(
                         "tool_mount_parent_frame_id"
                     ),
@@ -314,7 +313,6 @@ def generate_launch_description():
             parameters=[
                 {
                     "simulated": simulated,
-                    "use_sim_time": simulated,
                     "parent_frame_id": LaunchConfiguration(
                         "tool_rack_parent_frame_id"
                     ),
@@ -361,7 +359,6 @@ def generate_launch_description():
             ])
         ),
         launch_arguments={
-            'simulated': simulated,
             'node_name': _DISPENSING_OPTIMIZER_NODE_NAME,
         }.items(),
     )

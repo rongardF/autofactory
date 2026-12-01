@@ -111,7 +111,7 @@ ros2 lifecycle set /simatic_rf240r_ascii deactivate
 | `response_timeout_sec` | `1.0` |
 | `heartbeat_period_sec` | `1.0` |
 
-`use_sim_time` is set to the value of `simulated`. In simulation a
+The node runs on the wall clock in both modes. In simulation a
 `ros_gz_bridge` named `<node_name>_gz_bridge` is also started. It bridges
 `/<device_name>/detected` (`std_msgs/Bool`) and `/<device_name>/tag_data`
 (`ros_gz_interfaces/Dataframe`) from Gazebo to ROS. Writes do not go through

@@ -53,6 +53,7 @@ def _launch_node(context: LaunchContext):
                     '/simulated_camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
                 ],
             ),
+            # Wall clock: frames keep their Gazebo stamps and the node compares no node time.
             Node(
                 package='cameras',
                 namespace=camera_id,
@@ -64,11 +65,6 @@ def _launch_node(context: LaunchContext):
                     ('simulated_camera/image_raw', "/simulated_camera/image_raw"),
                     ('simulated_camera/camera_info', "/simulated_camera/camera_info"),
                 ],
-                parameters=[
-                    {
-                        "use_sim_time": True
-                    }
-                ]
             ),
         ]
     else:

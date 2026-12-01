@@ -37,19 +37,12 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description() -> LaunchDescription:
     """Build the launch description for the dispensing optimizer."""
-    simulated = LaunchConfiguration('simulated')
     node_name = LaunchConfiguration('node_name')
     config_file = LaunchConfiguration('config_file')
     camera_node_name = LaunchConfiguration('camera_node_name')
     camera_info_timeout_s = LaunchConfiguration('camera_info_timeout_s')
 
     declared_arguments = [
-        DeclareLaunchArgument(
-            'simulated',
-            default_value='true',
-            choices=['true', 'false'],
-            description='Whether the node runs against the simulation (use_sim_time).',
-        ),
         DeclareLaunchArgument(
             'node_name',
             default_value='dispensing_optimizer',
@@ -85,7 +78,6 @@ def generate_launch_description() -> LaunchDescription:
         parameters=[
             config_file,
             {
-                'use_sim_time': ParameterValue(simulated, value_type=bool),
                 'camera_node_name': camera_node_name,
                 'camera_info_timeout_s': ParameterValue(camera_info_timeout_s, value_type=float),
             },

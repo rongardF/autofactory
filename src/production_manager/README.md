@@ -15,7 +15,6 @@ The `production_manager` ROS 2 lifecycle node selects the current assembly opera
 | `assembly_file_path` | string | `/tmp/station/mock_assembly_file.json` | Absolute path to the local assembly JSON. Required to exist in local mode. |
 | `station_id` | string | `''` | Station UUID4. Required in both modes. |
 | `manager_service_url` | string | `''` | REST service base URL; must be HTTP(S) in cloud mode. |
-| `use_sim_time` | bool | `false` | ROS clock configuration. |
 
 ## Services
 

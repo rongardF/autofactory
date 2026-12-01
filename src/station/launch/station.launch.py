@@ -273,7 +273,6 @@ def generate_launch_description() -> LaunchDescription:
         output="screen",
         parameters=[{
             "station_id": station_id,
-            "use_sim_time": simulated,
         }],
     )
 
@@ -285,7 +284,6 @@ def generate_launch_description() -> LaunchDescription:
         output="screen",
         parameters=[{
             "station_id": station_id,
-            "use_sim_time": simulated,
         }],
     )
 
@@ -298,7 +296,6 @@ def generate_launch_description() -> LaunchDescription:
         parameters=[{
             "station_id": station_id,
             "local_storage": ParameterValue(local_object_models, value_type=bool),
-            "use_sim_time": simulated,
         }],
     )
 
@@ -311,7 +308,6 @@ def generate_launch_description() -> LaunchDescription:
         parameters=[{
             "station_id": station_id,
             "local_storage": ParameterValue(local_materials, value_type=bool),
-            "use_sim_time": simulated,
         }],
     )
 
@@ -323,7 +319,6 @@ def generate_launch_description() -> LaunchDescription:
         ),
         launch_arguments={
             "station_id": station_id,
-            "use_sim_time": simulated,
         }.items(),
     )
 

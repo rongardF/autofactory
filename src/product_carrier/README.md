@@ -59,7 +59,7 @@ Not implemented yet: activation fails with `Conveyor hardware mode is not implem
 
 | Argument | Default | Description |
 |---|---|---|
-| `simulated` | `true` | Simulated or real hardware; also sets `use_sim_time` |
+| `simulated` | `true` | Simulated or real hardware |
 | `node_name` | `conveyor` | Node name |
 | `tf_prefix` | `''` | Must match the URDF macro `tf_prefix`; selects the Gazebo topics to bridge |
 

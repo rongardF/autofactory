@@ -75,7 +75,6 @@ def _launch_node(context: LaunchContext) -> list[Node]:
             output='screen',
             parameters=[{
                 'simulated': simulated,
-                'use_sim_time': simulated,
             }],
             remappings=[('presence_sensor_scan', presence_topic)],
         )

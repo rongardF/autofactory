@@ -223,7 +223,6 @@ def generate_launch_description() -> LaunchDescription:
         'local_manager': 'true',
         'assembly_file_path': PathJoinSubstitution([download_path, 'mock_assembly_file.json']),
         'station_id': station_id,
-        'use_sim_time': 'true',
     })
 
     # repositories ships no launch file for this node
@@ -237,7 +236,6 @@ def generate_launch_description() -> LaunchDescription:
             'local_storage': True,
             'download_path': download_path,
             'station_id': station_id,
-            'use_sim_time': True,
         }],
     )
 

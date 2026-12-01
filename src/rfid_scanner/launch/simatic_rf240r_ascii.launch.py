@@ -64,7 +64,6 @@ def _launch_nodes(context: LaunchContext) -> list:
                 'stop_bits': int(arg('stop_bits')),
                 'response_timeout_sec': float(arg('response_timeout_sec')),
                 'heartbeat_period_sec': float(arg('heartbeat_period_sec')),
-                'use_sim_time': simulated,
             }],
         ),
     ]
