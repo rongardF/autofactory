@@ -7,16 +7,17 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
 # uncomment the following section in order to fill in
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
 
-# Install launch files and the station-specific description/scene assets
-# (URDF, SRDF, world) so they are available in the package share directory
-# and can be forwarded to the movement_controller launch file.
+ament_python_install_package(${PROJECT_NAME})
+
 install(
-  DIRECTORY launch config
-  DESTINATION share/${PROJECT_NAME}
+  PROGRAMS
+    scripts/station_manager
+  DESTINATION lib/${PROJECT_NAME}
 )
 
 # Register this package's Gazebo models on GZ_SIM_RESOURCE_PATH.

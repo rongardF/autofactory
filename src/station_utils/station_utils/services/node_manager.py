@@ -88,6 +88,16 @@ _TRANSITION_LABELS: dict[int, str] = {
     Transition.TRANSITION_ACTIVATE: 'activate',
     Transition.TRANSITION_DEACTIVATE: 'deactivate',
     Transition.TRANSITION_CLEANUP: 'cleanup',
+    Transition.TRANSITION_UNCONFIGURED_SHUTDOWN: 'shutdown',
+    Transition.TRANSITION_INACTIVE_SHUTDOWN: 'shutdown',
+    Transition.TRANSITION_ACTIVE_SHUTDOWN: 'shutdown',
+}
+
+# The shutdown transition id depends on the primary state the node is shut down from.
+_SHUTDOWN_TRANSITIONS: dict[LifecycleStateEnum, int] = {
+    LifecycleStateEnum.UNCONFIGURED: Transition.TRANSITION_UNCONFIGURED_SHUTDOWN,
+    LifecycleStateEnum.INACTIVE: Transition.TRANSITION_INACTIVE_SHUTDOWN,
+    LifecycleStateEnum.ACTIVE: Transition.TRANSITION_ACTIVE_SHUTDOWN,
 }
 
 # Primary state each transition leaves the node in. Used to confirm a transition
@@ -99,6 +109,9 @@ _EXPECTED_STATE: dict[int, LifecycleStateEnum] = {
     Transition.TRANSITION_ACTIVATE: LifecycleStateEnum.ACTIVE,
     Transition.TRANSITION_DEACTIVATE: LifecycleStateEnum.INACTIVE,
     Transition.TRANSITION_CLEANUP: LifecycleStateEnum.UNCONFIGURED,
+    Transition.TRANSITION_UNCONFIGURED_SHUTDOWN: LifecycleStateEnum.FINALIZED,
+    Transition.TRANSITION_INACTIVE_SHUTDOWN: LifecycleStateEnum.FINALIZED,
+    Transition.TRANSITION_ACTIVE_SHUTDOWN: LifecycleStateEnum.FINALIZED,
 }
 
 
@@ -300,6 +313,15 @@ class NodeManager:
     def cleanup(self, cancel_event: Event | None = None) -> NodeManagerResultDTO:
         """``inactive`` -> ``unconfigured``."""
         return self._transition(Transition.TRANSITION_CLEANUP, cancel_event)
+
+    def shutdown(self, cancel_event: Event | None = None) -> NodeManagerResultDTO:
+        """Any primary state -> ``finalized``; succeeds if the node is already finalized."""
+        state = self.get_state(cancel_event)
+        if not state.success:
+            return NodeManagerResultDTO(success=False, error_message=state.error_message)
+        if state.state == LifecycleStateEnum.FINALIZED:
+            return NodeManagerResultDTO(success=True)
+        return self._transition(_SHUTDOWN_TRANSITIONS[state.state], cancel_event)
 
     # ------------------------------------------------------------------ parameters
 
