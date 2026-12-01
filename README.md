@@ -401,3 +401,28 @@ Packages that describe hardware keep their URDF/SRDF XACRO macros in a single
 `basler.srdf.xacro`). The macros are building blocks for the top-level cell
 descriptions in `assets/` (`station.urdf.xacro`, `station.srdf.xacro`), which
 include them by relative path; they are not installed into the package share.
+
+### Station description (`assets/`)
+
+`assets/` holds everything that describes the physical cell: the object models
+(`models/`), the Gazebo world (`station.world`) and the top-level XACROs
+`station.urdf.xacro` and `station.srdf.xacro`. The URDF XACRO takes the args
+`simulated` (default `true`), `models_dir` (default `/tmp/station/object_models`)
+and `tf_prefix` (default empty); the SRDF XACRO takes `tf_prefix`, which must
+match the URDF's. The SRDF is the same for simulation and real hardware. Generate
+the static files with the workspace overlay sourced (the URDF looks up files in
+the `robot_controller`, `ur_robot_driver` and `ur_client_library` shares):
+
+```bash
+source /opt/ros/jazzy/setup.bash && source install/setup.bash
+
+# Simulation (Gazebo, gz_ros2_control)
+xacro assets/station.urdf.xacro -o /tmp/station/simulated_station.urdf
+# Real hardware (UR driver ros2_control)
+xacro assets/station.urdf.xacro simulated:=false -o /tmp/station/real_station.urdf
+# SRDF (both)
+xacro assets/station.srdf.xacro -o /tmp/station/station.srdf
+```
+
+Pass the generated files to the movement controller launch via
+`urdf_file_path` / `srdf_file_path` (see `src/movement_controller/README.md`).

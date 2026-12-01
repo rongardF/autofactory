@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="station">
+  <xacro:arg name="simulated" default="true"/>
+  <xacro:arg name="models_dir" default="/tmp/station/object_models"/>
+  <!-- prefix of every link and joint of the station ('world' stays unprefixed) -->
+  <xacro:arg name="tf_prefix" default=""/>
+  <xacro:property name="simulated" value="$(arg simulated)"/>
+  <xacro:property name="models_dir" value="$(arg models_dir)"/>
+  <xacro:property name="tf_prefix" value="$(arg tf_prefix)"/>
+
+  <xacro:include filename="../src/robot_controller/xacro/ur/ur_robot.urdf.xacro"/>
+  <xacro:include filename="../src/cameras/xacro/basler/basler.urdf.xacro"/>
+  <xacro:include filename="../src/laser_sensors/xacro/cross_laser/cross_laser.urdf.xacro"/>
+  <xacro:include filename="../src/tools_manager/xacro/tool_mount/tool_mount.urdf.xacro"/>
+  <xacro:include filename="../src/tools_manager/xacro/tool_rack/tool_rack.urdf.xacro"/>
+  <xacro:include filename="../src/product_carrier/xacro/conveyor/conveyor.urdf.xacro"/>
+  <xacro:include filename="../src/rfid_scanner/xacro/rfid_scanner/rfid_scanner.urdf.xacro"/>
+
+  <link name="world"/>
+
+  <!-- link the robot base is mounted on -->
+  <link name="${tf_prefix}station">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="file://${models_dir}/station/meshes/station_visual.dae"/>
+      </geometry>
+      <material name="tool_rack_grey">
+          <color rgba="0.5 0.5 0.5 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="file://${models_dir}/station/meshes/station_collision.stl"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.5" rpy="0 0 0"/>
+      <mass value="100.0"/>
+      <inertia ixx="16.667" ixy="0" ixz="0" iyy="16.667" iyz="0" izz="16.667"/>
+    </inertial>
+  </link>
+
+  <joint name="${tf_prefix}station_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child link="${tf_prefix}station"/>
+  </joint>
+
+  <xacro:tool_rack
+    parent="${tf_prefix}station"
+    tf_prefix="${tf_prefix}"
+    simulated="${simulated}"
+    models_dir="${models_dir}"
+    rack_origin_xyz="-0.03 -0.427 0.9"
+    rack_origin_rpy="0 0 1.5708"
+    number_of_slots="2"
+    slot_spacing="-0.25"
+  />
+
+  <xacro:cross_laser
+    parent="station"
+    name="captron"
+    tf_prefix="${tf_prefix}"
+    simulated="${simulated}"
+    models_dir="${models_dir}">
+    <origin xyz="0.35 0.45 0.95" rpy="0 0 ${pi}"/>
+  </xacro:cross_laser>
+
+  <xacro:ur_arm
+    name="ur"
+    ur_type="ur10e"
+    robot_ip="192.168.1.9"
+    parent="${tf_prefix}station"
+    tf_prefix="${tf_prefix}"
+    origin_xyz="0.3 0 0.90001"
+    origin_rpy="0 0 0"
+    simulated="${simulated}"
+    models_dir="${models_dir}"
+  />
+
+  <xacro:tool_mount
+    parent="${tf_prefix}tool0"
+    tf_prefix="${tf_prefix}"
+    simulated="${simulated}"
+    models_dir="${models_dir}"
+    mount_origin_xyz="0 0 0.0272"
+    mount_origin_rpy="0 -1.5708 -1.5708"
+  />
+
+  <xacro:basler_camera parent="tool_mount_tcp" name="basler" tf_prefix="${tf_prefix}" simulated="${simulated}" models_dir="${models_dir}">
+    <origin xyz="-0.110 0.02 -0.0575" rpy="0.0 0 0.0"/>
+  </xacro:basler_camera>
+
+  <xacro:conveyor
+    parent="station"
+    tf_prefix="${tf_prefix}"
+    simulated="${simulated}"
+    models_dir="${models_dir}"
+    mount_origin_xyz="0.749 -0.3 0"
+    mount_origin_rpy="0 0 0"
+  />
+
+  <xacro:rfid_scanner
+    device_type="simatic_rf240r"
+    device_name="simatic_rf240r"
+    tf_prefix="${tf_prefix}"
+    simulated="${simulated}"
+    models_dir="${models_dir}"
+    parent="conveyor_origin"
+    mount_origin_xyz="0.251 0.3 0.77"
+    mount_origin_rpy="0 0 1.5708"
+  />
+</robot>

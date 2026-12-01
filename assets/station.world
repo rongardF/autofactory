@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
  
 <sdf version="1.6">
-  <world name="default">
+  <world name="lab">
 
     <!-- <physics name="1ms" type="ignored">
       <max_step_size>0.001</max_step_size>
@@ -231,11 +231,8 @@
       </spot>
     </light>
  
-    <!-- Ground plane with custom floor texture.
-         The model lives in model/textured_ground/ so that GZ_SIM_RESOURCE_PATH
-         (set in the launch file to <pkg_share>/model) resolves model:// URIs. -->
     <include>
-      <uri>model://textured_ground</uri>
+      <uri>file:///tmp/station/object_models/textured_ground</uri>
       <name>ground_plane</name>
     </include>
  

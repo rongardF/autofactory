@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!-- Semantic description of the station; the links are defined in station.urdf.xacro (same args). -->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="station">
+  <!-- prefix of every link and joint of the station, must match station.urdf.xacro -->
+  <xacro:arg name="tf_prefix" default=""/>
+  <xacro:property name="tf_prefix" value="$(arg tf_prefix)"/>
+
+  <xacro:include filename="../src/robot_controller/xacro/ur/ur_robot.srdf.xacro"/>
+  <xacro:include filename="../src/cameras/xacro/basler/basler.srdf.xacro"/>
+  <xacro:include filename="../src/laser_sensors/xacro/cross_laser/cross_laser.srdf.xacro"/>
+  <xacro:include filename="../src/tools_manager/xacro/tool_mount/tool_mount.srdf.xacro"/>
+  <xacro:include filename="../src/tools_manager/xacro/tool_rack/tool_rack.srdf.xacro"/>
+  <xacro:include filename="../src/product_carrier/xacro/conveyor/conveyor.srdf.xacro"/>
+  <xacro:include filename="../src/rfid_scanner/xacro/rfid_scanner/rfid_scanner.srdf.xacro"/>
+
+  <xacro:ur_arm parent="${tf_prefix}station" tf_prefix="${tf_prefix}"/>
+
+  <!-- camera vs. the link it is mounted on and the links next to it -->
+  <xacro:basler_camera_srdf parent="tool_mount_tcp" name="basler" tf_prefix="${tf_prefix}"/>
+  <xacro:basler_camera_srdf parent="flange" name="basler" tf_prefix="${tf_prefix}"/>
+  <xacro:basler_camera_srdf parent="wrist_3_link" name="basler" tf_prefix="${tf_prefix}"/>
+
+  <xacro:cross_laser_srdf parent="station" name="captron" tf_prefix="${tf_prefix}"/>
+
+  <xacro:tool_mount_srdf touch_links="wrist_3_link" tf_prefix="${tf_prefix}"/>
+
+  <xacro:tool_rack_srdf parent="${tf_prefix}station" tf_prefix="${tf_prefix}"/>
+
+  <xacro:conveyor_srdf parent="station" tf_prefix="${tf_prefix}"/>
+
+  <xacro:rfid_scanner_srdf parent="conveyor_origin" device_name="simatic_rf240r" tf_prefix="${tf_prefix}"/>
+</robot>
