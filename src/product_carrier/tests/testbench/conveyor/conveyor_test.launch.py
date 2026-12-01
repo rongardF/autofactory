@@ -36,10 +36,13 @@ link on spawn, so it rides along the passive carrier joint.
 The conveyor node starts Unconfigured; drive it from
 ``src/product_carrier/tests/testbench/conveyor_testbench.ipynb``.
 
+The object models are read from ``/tmp/station/object_models``; ``setup.sh``
+copies the repository's ``assets/models`` there and starts this launch.
+
 Usage::
 
-    ros2 launch sandbox_gazebo/conveyor/conveyor_test.launch.py
-    ros2 launch sandbox_gazebo/conveyor/conveyor_test.launch.py gui:=false
+    src/product_carrier/tests/testbench/conveyor/setup.sh
+    src/product_carrier/tests/testbench/conveyor/setup.sh gui:=false
 
 To bring the pallet into the workplace, drive ``base_carrier_joint`` to
 ``-0.6`` m (its limit, where the pallet covers the presence sensor) with the
@@ -76,8 +79,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 HERE = Path(__file__).resolve().parent
-# hardcoded because tests will anyway not be copied to share
-MODEL_PATH = "/workspaces/autofactory/src/product_carrier/model"
+MODEL_PATH = '/tmp/station/object_models'
 WORLD_NAME = 'conveyor_test'
 # World pose of the 'carrier' link at joint position 0 (conveyor_origin at the
 # world origin). The DetachableJoint keeps the pose the pallet has at attach time.
@@ -92,7 +94,7 @@ def generate_launch_description() -> LaunchDescription:
                               description='Start the Gazebo GUI (false = server only).'),
     ]
 
-    # Lets Gazebo resolve model://pallet_model
+    # Lets Gazebo resolve model://pallet
     resource_path = AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', MODEL_PATH)
 
     # No tf_prefix: the pallet DetachableJoint targets the unprefixed conveyor::carrier link.

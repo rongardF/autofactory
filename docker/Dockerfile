@@ -179,14 +179,10 @@ ARG USER_GID=1000
 COPY docker/create-dev-user.sh /usr/local/bin/create-dev-user
 RUN bash /usr/local/bin/create-dev-user "${USERNAME}" "${USER_UID}" "${USER_GID}"
 
-# ── Shared Gazebo CMake helpers ─────────────────────────────────────────────
-# gz_register_models() lets each ROS 2 package register its Gazebo model
-# directory on GZ_SIM_RESOURCE_PATH (via an ament environment hook) without
-# vendoring a copy of the helper. Packages locate it through GZ_CMAKE_MODULE_DIR:
-#   list(APPEND CMAKE_MODULE_PATH "$ENV{GZ_CMAKE_MODULE_DIR}")
-#   include(gz_register_models)
-COPY docker/cmake/gz_register_models.cmake /usr/local/share/cmake/gz/
-ENV GZ_CMAKE_MODULE_DIR=/usr/local/share/cmake/gz
+# ── Gazebo model resources ──────────────────────────────────────────────────
+# All object models (model:// URIs and URDF meshes) live in one folder, populated
+# by copying the repository's assets/models into it.
+ENV GZ_SIM_RESOURCE_PATH=/tmp/station/object_models
 
 # ── Entrypoint ─────────────────────────────────────────────────────────────
 COPY docker/autofactory-desktop.sh /usr/local/bin/autofactory-desktop

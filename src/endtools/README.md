@@ -18,7 +18,6 @@ be used to verify that the package does what is intended.
 | `srv/StopDispensing.srv` | Service | Stop request/response carrying dispensed volume + duration. |
 | `srv/SetTcp.srv` | Service | Set the calibrated TCP at runtime; persists it to `station_cache`. |
 | `launch/volumetric_dispenser_launch.py` | Launch file | Starts the node and optionally the shared world manager. |
-| `model/dispensing_tool/` | Gazebo model | XACRO→SDF model with two detachable joints and an RFID tag plugin. |
 
 ### Python layout (`endtools/endtools/`)
 
@@ -42,7 +41,7 @@ transitions; nothing is created in `__init__` except parameter declarations.
 | Name | Default | Meaning |
 |------|---------|---------|
 | `tool_type` | `"dispensing"` | Read-only tool type tag. Parsed into `ToolTypeEnum`. |
-| `model` | `""` | Read-only. Model (resource directory name under `model/`) of this tool; the tools manager reads it while the node is `unconfigured`. Set at startup through the launch `model` argument. |
+| `model` | `""` | Read-only. Model (folder name under the tools manager's `models_dir`) of this tool; the tools manager reads it while the node is `unconfigured`. Set at startup through the launch `model` argument. |
 | `pattern_executor` | `""` | Read-only. Node name of the pattern executor associated with this tool (discovery information only). Set at startup through the launch `pattern_executor` argument. |
 | `material.product_number` | `""` | Read-only. Product number of the material this tool dispenses; **must be non-empty** or configuration fails. The tool rack and tool mount read it while the node is `unconfigured`. Set at startup through the launch `material_product_number` argument. |
 | `material.product_revision` | `""` | Read-only. Product revision of the material this tool dispenses; **must be non-empty** or configuration fails. Set at startup through the launch `material_product_revision` argument. |
@@ -212,10 +211,11 @@ Pure functions (no ROS node needed, so unit-testable):
 
 ---
 
-## The Gazebo model (`model/dispensing_tool/model.sdf.xacro`)
+## The Gazebo model (`assets/models/dispensing_tool/model.sdf.xacro`)
 
-A XACRO macro expanded to SDF at spawn time (by `tools_manager`, not by this
-package). Key points:
+The model lives in the repository's `assets/models/dispensing_tool/` (not in this
+package). A XACRO macro expanded to SDF at spawn time by `tools_manager`, which
+reads it from `<models_dir>/dispensing_tool/`. Key points:
 
 - One visual (`visual.dae`, red material) and one collision (`collision.stl`).
 - A `rfid_tag_link` carrying an `autofactory::rfid::RfidTag` plugin whose
@@ -290,8 +290,7 @@ ros2 service call /volumetric_dispensing_tool/dispense_stop endtools/srv/StopDis
 
 Interfaces are generated with `rosidl` from CMake (`ament_cmake` +
 `ament_cmake_python`); the Python package is installed with
-`ament_python_install_package`, and `gz_register_models(model)` puts the
-`dispensing_tool` model on `GZ_SIM_RESOURCE_PATH`.
+`ament_python_install_package`.
 
 ---
 

@@ -81,18 +81,13 @@ class _FakeGazeboClient:
         pass
 
 
-def _adapter(monkeypatch, model_share: Path):
+def _adapter(monkeypatch, models_dir: Path):
     monkeypatch.setattr(
         adapter_module,
         'MoveIt2WorldClient',
         _FakeMoveItClient,
     )
     monkeypatch.setattr(adapter_module, 'GazeboWorldClient', _FakeGazeboClient)
-    monkeypatch.setattr(
-        adapter_module,
-        'get_package_share_directory',
-        lambda _: str(model_share),
-    )
     xacro_expander = Mock(return_value='sdf')
     monkeypatch.setattr(adapter_module, 'expand_xacro', xacro_expander)
     return ToolsWorldClientAdapter(
@@ -100,6 +95,7 @@ def _adapter(monkeypatch, model_share: Path):
         callback_group=Mock(),
         simulated=True,
         station_model_name='cell_station',
+        models_dir=models_dir,
     )
 
 
@@ -108,7 +104,7 @@ def test_spawn_builds_moveit_and_gazebo_requests(
     tmp_path,
 ) -> None:
     """Tool mesh, SDF mappings, owner and mount pose reach both clients."""
-    model_dir = tmp_path / 'model' / 'tool_model'
+    model_dir = tmp_path / 'tool_model'
     (model_dir / 'meshes').mkdir(parents=True)
     (model_dir / 'meshes' / 'collision.stl').touch()
     (model_dir / 'model.sdf.xacro').touch()
@@ -152,7 +148,7 @@ def test_attachment_collision_and_delete_use_shared_clients(
     tmp_path,
 ) -> None:
     """Transfers, ACM pairs and cleanup are sent through the shared clients."""
-    model_dir = tmp_path / 'model' / 'tool_model'
+    model_dir = tmp_path / 'tool_model'
     (model_dir / 'meshes').mkdir(parents=True)
     (model_dir / 'meshes' / 'collision.stl').touch()
     (model_dir / 'model.sdf.xacro').touch()

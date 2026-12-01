@@ -34,8 +34,8 @@
 -->
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="testbench">
 
-  <xacro:include filename="$(find product_carrier)/srdf/conveyor.srdf.xacro"/>
-  <xacro:include filename="$(find rfid_scanner)/srdf/rfid_scanner.srdf.xacro"/>
+  <xacro:include filename="../../../product_carrier/xacro/conveyor/conveyor.srdf.xacro"/>
+  <xacro:include filename="../../../rfid_scanner/xacro/rfid_scanner/rfid_scanner.srdf.xacro"/>
 
   <xacro:conveyor_srdf parent="world"/>
   <xacro:rfid_scanner_srdf parent="conveyor_origin" device_name="simatic_rf240r"/>

@@ -129,6 +129,14 @@ class ToolsManager(AutofactoryBaseNode):
             ParameterDescriptor(description='The name of the station model'),
         )
         self.declare_parameter(
+            'models_dir',
+            '/tmp/station/object_models',
+            ParameterDescriptor(
+                description='Folder holding the object models; tool models are read from '
+                            '<models_dir>/<model_name>/',
+            ),
+        )
+        self.declare_parameter(
             'tool_mount_node_name',
             "/tool_mount",
             ParameterDescriptor(description='Tool mount node name to communicate with'),
@@ -213,6 +221,7 @@ class ToolsManager(AutofactoryBaseNode):
                 simulated=simulated,
                 world_name=self.get_parameter('world_name').get_parameter_value().string_value,
                 station_model_name=self.get_parameter('station_model_name').get_parameter_value().string_value,
+                models_dir=self.get_parameter('models_dir').get_parameter_value().string_value,
                 tool_mount_node_name=self.get_parameter('tool_mount_node_name').get_parameter_value().string_value,
                 tool_rack_node_name=self.get_parameter('tool_rack_node_name').get_parameter_value().string_value,
                 movement_controller_node_name=self.get_parameter('movement_controller_node_name').get_parameter_value().string_value,
@@ -231,6 +240,7 @@ class ToolsManager(AutofactoryBaseNode):
                 callback_group=self._action_callback_group,
                 simulated=self._config.simulated,
                 station_model_name=self._config.station_model_name,
+                models_dir=self._config.models_dir,
             )
 
             self.get_logger().info('Creating node state managers')

@@ -138,20 +138,11 @@ install(
 )
 
 # --------------------------------------------------------------------------
-# Install launch, model and sdf files
+# Install launch and sdf files
 # --------------------------------------------------------------------------
-install(DIRECTORY launch model sdf
+install(DIRECTORY launch sdf
   DESTINATION share/${PROJECT_NAME}
 )
-
-# --------------------------------------------------------------------------
-# Register this package's Gazebo models on GZ_SIM_RESOURCE_PATH.
-# gz_register_models is baked into the container image (see docker/cmake).
-# model/ contains the dispensing_tool/ model:// folder.
-# --------------------------------------------------------------------------
-list(APPEND CMAKE_MODULE_PATH "$ENV{GZ_CMAKE_MODULE_DIR}")
-include(gz_register_models)
-gz_register_models(model)
 
 # --------------------------------------------------------------------------
 # Testing

@@ -29,11 +29,6 @@
 from itertools import combinations
 from pathlib import Path
 
-from ament_index_python.packages import (
-    PackageNotFoundError,
-    get_package_share_directory,
-)
-
 from geometry_msgs.msg import PoseStamped
 
 from rclpy.callback_groups import CallbackGroup
@@ -68,11 +63,13 @@ class ToolsWorldClientAdapter:
         callback_group: CallbackGroup,
         simulated: bool,
         station_model_name: str,
+        models_dir: Path,
         timeout_sec: float = 15.0,
     ) -> None:
         """Create the typed world-manager clients."""
         self._node = node
         self._station_model_name = station_model_name
+        self._models_dir = models_dir
         self._moveit = MoveIt2WorldClient(
             node, callback_group, timeout_sec=timeout_sec
         )
@@ -108,7 +105,7 @@ class ToolsWorldClientAdapter:
         object was added removes it again.
 
         :param tool: Detected tool.
-        :param model_name: Name of the tool model in the ``endtools`` package.
+        :param model_name: Name of the tool model folder in ``models_dir``.
         :param home_slot: Rack slot the tool belongs to.
         :param link_name: Link the tool is attached to.
         :param rotation: Optional attachment orientation quaternion (x, y, z, w).
@@ -278,15 +275,8 @@ class ToolsWorldClientAdapter:
     def _model_description_path(self, model_name: str) -> Path:
         return self._tool_model_path(model_name, 'model.sdf.xacro')
 
-    @staticmethod
-    def _tool_model_path(model_name: str, relative_path: str) -> Path:
-        try:
-            share = Path(get_package_share_directory('endtools'))
-        except PackageNotFoundError as error:
-            raise WorldManagerError(
-                f"Failed to locate 'endtools' package share directory: {error}"
-            ) from error
-        path = share / 'model' / model_name / relative_path
+    def _tool_model_path(self, model_name: str, relative_path: str) -> Path:
+        path = self._models_dir / model_name / relative_path
         if not path.is_file():
             raise WorldManagerError(f'Tool model file not found: {path}')
         return path

@@ -201,8 +201,10 @@ by the [xacro macro](#xacro--srdf-macros):
 
 ## XACRO / SRDF macros
 
+The macros live in `xacro/rfid_scanner/` (not installed); include them by path:
+
 ```xml
-<xacro:include filename="$(find rfid_scanner)/urdf/rfid_scanner.urdf.xacro"/>
+<xacro:include filename="<path to rfid_scanner>/xacro/rfid_scanner/rfid_scanner.urdf.xacro"/>
 
 <xacro:rfid_scanner
   device_type="simatic_rf240r"
@@ -220,22 +222,23 @@ by the [xacro macro](#xacro--srdf-macros):
 | `device_name` | `simatic_rf240r` | Link/joint prefix and namespace of the Gazebo topics/service. Must equal the node's `device_name`. |
 | `simulated` | `true` | Adds the scanner link and the `RfidReader` plugin. |
 | `parent` | `station` | Parent link. |
-| `tf_prefix` | `''` | Prefix applied to `parent`. |
+| `tf_prefix` | `''` | Prefix applied to `parent` and to the scanner's own links and joints. |
 | `mount_origin_xyz` / `mount_origin_rpy` | `0 0 0` | Pose of `<device_name>_device_origin` relative to the parent. |
+| `models_dir` | `/tmp/station/object_models` | Folder holding the object models; meshes are read from `<models_dir>/simatic/meshes/`. |
 
 Generated frames (`N` = `device_name`, all fixed joints):
 
-- `N_device_origin`: the mounting frame + the housing, with meshes from `model/simatic/`.
+- `N_device_origin`: the mounting frame + the housing, with meshes from `<models_dir>/simatic/`.
 - `N_scanner_link` (simulated only): the antenna face the `RfidReader` is
   attached to. The plugin uses `range` 0.065 m, `update_rate` 10 Hz,
   `detected_topic` `/N/detected`, `content_topic` `/N/tag_data`,
   `write_service` `/N/write_tag` and `reader_id` `N`.
 
 Dimensions, inertia and offsets are **placeholders** (marked `PLACEHOLDER` in
-the xacro), as are the meshes in `model/simatic/meshes/`.
+the xacro), as are the meshes in `assets/models/simatic/meshes/`.
 
 ```xml
-<xacro:include filename="$(find rfid_scanner)/srdf/rfid_scanner.srdf.xacro"/>
+<xacro:include filename="<path to rfid_scanner>/xacro/rfid_scanner/rfid_scanner.srdf.xacro"/>
 <xacro:rfid_scanner_srdf parent="station" device_name="station_rfid" tf_prefix=""/>
 ```
 

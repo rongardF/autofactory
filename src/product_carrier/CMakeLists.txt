@@ -12,13 +12,9 @@ install(
   DESTINATION lib/${PROJECT_NAME}
 )
 
-install(DIRECTORY launch model urdf srdf
+install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
 )
-
-list(APPEND CMAKE_MODULE_PATH "$ENV{GZ_CMAKE_MODULE_DIR}")
-include(gz_register_models)
-gz_register_models(model)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

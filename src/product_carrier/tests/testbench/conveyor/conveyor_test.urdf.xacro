@@ -4,7 +4,7 @@
 
   <xacro:arg name="simulated" default="true"/>
 
-  <xacro:include filename="$(find product_carrier)/urdf/conveyor.urdf.xacro"/>
+  <xacro:include filename="../../../xacro/conveyor/conveyor.urdf.xacro"/>
 
   <!-- A joint to the 'world' link makes Gazebo fix the model to the world -->
   <link name="world"/>

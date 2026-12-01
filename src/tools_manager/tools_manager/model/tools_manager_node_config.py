@@ -28,6 +28,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tools_manager.model.simulation_inventory_dto import SimulationInventoryDTO
@@ -56,6 +58,10 @@ class ToolsManagerNodeConfigDTO(BaseModel):
     station_model_name: str = Field(
         default='station',
         description='The name of the station model.',
+    )
+    models_dir: Path = Field(
+        default=Path('/tmp/station/object_models'),
+        description='Folder holding the object models; tool models are read from <models_dir>/<model_name>/.',
     )
     tool_mount_node_name: str = Field(
         description='Tool mount node name to communicate with.',

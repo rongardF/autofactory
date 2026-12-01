@@ -153,7 +153,9 @@ Publishes a latched `tool_mounted` topic (`tools_manager/ToolInfo`) at
 ## `tools_manager` node — the orchestrator
 
 ### Parameters
-`simulated`, `world_name`, `station_model_name`, `tool_mount_node_name`,
+`simulated`, `world_name`, `station_model_name`, `models_dir` (default
+`/tmp/station/object_models`; tool models are read from
+`<models_dir>/<model_name>/`), `tool_mount_node_name`,
 `tool_rack_node_name`, `movement_controller_node_name`, `tools.*`, and — in
 simulation — `simulation.*`.
 
@@ -319,8 +321,8 @@ Response: `bool success`, `string error_message` (only set when
 ## World/scene management
 
 `ToolsWorldClientAdapter` resolves each tool's collision mesh and SDF XACRO
-from the tool's `model` parameter (read from the endtool node) in the installed
-`endtools` share directory. It submits
+from the tool's `model` parameter (read from the endtool node) in
+`<models_dir>/<model>/` (`meshes/collision.stl`, `model.sdf.xacro`). It submits
 collision-object changes and the tool/mount/rack ACM pairs through
 `MoveIt2WorldClient`; in simulation it also submits model spawn, attachment,
 and deletion requests through `GazeboWorldClient`. The adapter preserves the

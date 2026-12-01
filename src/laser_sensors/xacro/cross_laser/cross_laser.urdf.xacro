@@ -1,0 +1,139 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="cross_laser">
+
+  <xacro:macro name="cross_laser" params="
+    parent
+    name:=captron
+    tf_prefix:=''
+    simulated:=true
+    update_rate:=30.0
+    window_size:=0.04
+    standoff:=0.0
+    models_dir:=/tmp/station/object_models
+    *origin">
+
+    <link name="${tf_prefix}${name}_laser_sensor_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+            <mesh filename="file://${models_dir}/captron/meshes/sensor_visual.dae"/>
+        </geometry>
+        <material name="tool_rack_grey">
+            <color rgba="0.5 0.5 0.5 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+            <mesh filename="file://${models_dir}/captron/meshes/sensor_collision.stl"/>
+        </geometry>
+      </collision>
+        <inertial>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <mass value="0.5"/>
+            <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+        </inertial>
+    </link>
+
+    <joint name="${tf_prefix}${name}_laser_sensor_joint" type="fixed">
+        <parent link="${tf_prefix}${parent}"/>
+        <child link="${tf_prefix}${name}_laser_sensor_link"/>
+        <xacro:insert_block name="origin"/>
+    </joint>
+
+    <link name="${tf_prefix}${name}_orl2_intersection"/>
+    <joint name="${tf_prefix}${name}_orl2_intersection_joint" type="fixed">
+      <parent link="${tf_prefix}${name}_laser_sensor_link"/>
+      <child link="${tf_prefix}${name}_orl2_intersection"/>
+      <origin xyz="0 -0.0425 0.02591" rpy="0 0 -3.141592653589793"/>
+    </joint>
+
+    <!--
+      Simulated laser cross.
+
+      The physical ORL2-40T projects two perpendicular laser lines that meet at
+      a single intersection (the TCP measuring point) inside a ~40 mm window.
+      Each line is modelled here as a single-ray gpu_lidar that fires across the
+      window; an object entering the window returns a shorter range on both beams.
+
+      Both beams are centred on the intersection point, which sits at the sensor
+      link origin, optionally pushed out along +Z by 'standoff' metres:
+        * beam_1 fires along the local +X axis
+        * beam_2 fires along the local +Y axis (X-ray rotated 90 deg about Z)
+      Each ray reaches at most 'window_size' metres so a "no object" reading
+      returns +inf (never interrupted) while an object in the window returns a
+      range <= window_size. The node's 'detection_distance' parameter (default
+      0.04 m) decides the interruption threshold.
+
+      TODO: currently the laser beams are infinetly thin, but real laser has finite thickness
+            of about 1mm; we should model this by having multiple parallel rays that create
+            a cylinderical detection volume, and then the node should report the minimum range if
+            any of the rays are interrupted.
+    -->
+    <xacro:if value="${simulated}">
+      <gazebo reference="${tf_prefix}${name}_laser_sensor_link">
+        <sensor name="${name}_beam_1_sensor" type="gpu_lidar">
+          <pose>${-window_size/2.0} -0.0425 ${0.02591+standoff} 0 0 0</pose>
+          <always_on>true</always_on>
+          <update_rate>${update_rate}</update_rate>
+          <visualize>true</visualize>
+          <topic>simulated_laser_cross/beam_x_axis</topic>
+          <frame_id>${tf_prefix}${name}_laser_sensor_link</frame_id>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>1</samples>
+                <resolution>1</resolution>
+                <min_angle>0</min_angle>
+                <max_angle>0</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>1</samples>
+                <resolution>1</resolution>
+                <min_angle>0</min_angle>
+                <max_angle>0</max_angle>
+              </vertical>
+            </scan>
+            <range>
+              <min>0.001</min>
+              <max>${window_size}</max>
+              <resolution>0.0002</resolution>
+            </range>
+          </lidar>
+        </sensor>
+
+        <sensor name="${name}_beam_2_sensor" type="gpu_lidar">
+          <pose>0 ${-0.0425+(-window_size/2.0)} ${0.02591+standoff} 0 0 ${pi/2.0}</pose>
+          <always_on>true</always_on>
+          <update_rate>${update_rate}</update_rate>
+          <visualize>true</visualize>
+          <topic>simulated_laser_cross/beam_y_axis</topic>
+          <frame_id>${tf_prefix}${name}_laser_sensor_link</frame_id>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>1</samples>
+                <resolution>1</resolution>
+                <min_angle>0</min_angle>
+                <max_angle>0</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>1</samples>
+                <resolution>1</resolution>
+                <min_angle>0</min_angle>
+                <max_angle>0</max_angle>
+              </vertical>
+            </scan>
+            <range>
+              <min>0.001</min>
+              <max>${window_size}</max>
+              <resolution>0.0002</resolution>
+            </range>
+          </lidar>
+        </sensor>
+      </gazebo>
+    </xacro:if>
+
+  </xacro:macro>
+
+</robot>

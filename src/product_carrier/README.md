@@ -70,10 +70,12 @@ With `simulated:=true` a `ros_gz_bridge` is started for:
 | `/<tf_prefix>conveyor/presence_sensor` | same | `sensor_msgs/msg/LaserScan` |
 | `/<tf_prefix>conveyor/joint_state` | `/joint_states` | `sensor_msgs/msg/JointState` |
 
-## URDF macro (`urdf/conveyor.urdf.xacro`)
+## URDF macro (`xacro/conveyor/conveyor.urdf.xacro`)
+
+The macros live in `xacro/conveyor/` (not installed); include them by path:
 
 ```xml
-<xacro:include filename="$(find product_carrier)/urdf/conveyor.urdf.xacro"/>
+<xacro:include filename="<path to product_carrier>/xacro/conveyor/conveyor.urdf.xacro"/>
 
 <xacro:conveyor
   parent="station"
@@ -93,6 +95,7 @@ With `simulated:=true` a `ros_gz_bridge` is started for:
 | `conveyor_length` | `0.6` | Carrier travel length [m] |
 | `update_rate_hz` | `10.0` | Presence lidar update rate [Hz] |
 | `tf_prefix` | `''` | Prefix for all links, joints and Gazebo topics |
+| `models_dir` | `/tmp/station/object_models` | Folder holding the object models; meshes are read from `<models_dir>/conveyor/meshes/` |
 
 Links: `conveyor_origin` (meshes, inertial), `carrier_base`, `carrier` (attach objects here).
 
@@ -100,11 +103,11 @@ Joints: `<parent>_conveyor_joint` (fixed), `origin_base_joint` (fixed), `base_ca
 - `simulated=true`: prismatic along X of `carrier_base`, range `[-conveyor_length, 0]`, starts at 0 and moves in -X. Its state is published by the Gazebo JointStatePublisher system and bridged to `/joint_states`. A Gazebo JointPositionController drives it from the default topic `/model/<model>/joint/<tf_prefix>base_carrier_joint/0/cmd_pos` (`gz.msgs.Double`, metres; not bridged to ROS), so it can be moved with the Gazebo GUI "Joint Position Controller" plugin or `gz topic`. Gains are tuned for a light (~2 kg) product welded to `carrier`.
 - `simulated=false`: fixed at `-conveyor_length`.
 
-## SRDF macro (`srdf/conveyor.srdf.xacro`)
+## SRDF macro (`xacro/conveyor/conveyor.srdf.xacro`)
 
 Invoke from the assembled SRDF to disable collisions between `conveyor_origin` and its parent:
 
 ```xml
-<xacro:include filename="$(find product_carrier)/srdf/conveyor.srdf.xacro"/>
+<xacro:include filename="<path to product_carrier>/xacro/conveyor/conveyor.srdf.xacro"/>
 <xacro:conveyor_srdf parent="station"/>
 ```

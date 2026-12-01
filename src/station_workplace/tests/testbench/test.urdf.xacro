@@ -48,8 +48,8 @@
 
   <xacro:arg name="simulated" default="true"/>
 
-  <xacro:include filename="$(find product_carrier)/urdf/conveyor.urdf.xacro"/>
-  <xacro:include filename="$(find rfid_scanner)/urdf/rfid_scanner.urdf.xacro"/>
+  <xacro:include filename="../../../product_carrier/xacro/conveyor/conveyor.urdf.xacro"/>
+  <xacro:include filename="../../../rfid_scanner/xacro/rfid_scanner/rfid_scanner.urdf.xacro"/>
 
   <!-- A joint to the 'world' link makes Gazebo fix the model to the world -->
   <link name="world"/>

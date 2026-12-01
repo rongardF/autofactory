@@ -181,9 +181,6 @@ def generate_launch_description() -> LaunchDescription:
                 [station_share, "config", "srdf", "default_setup.srdf.xacro"]
             ),
             "world_file": world_file,
-            "gz_resource_path": PathJoinSubstitution(
-                [station_share, "config", "model"]
-            ),
             "gazebo_gui": gazebo_gui,
         }.items(),
     )
