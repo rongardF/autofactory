@@ -148,7 +148,11 @@ class ToolFrameResolver:
     # endregion: callbacks
 
     # region: public methods
-    def resolve(self, path: TrajectoryPathDTO) -> TrajectoryPathDTO:
+    def resolve(
+        self,
+        path: TrajectoryPathDTO,
+        cache: dict[str, tuple[str, TransformStamped]] | None = None,
+    ) -> TrajectoryPathDTO:
         """Return a path whose ``tool_frame`` is a robot-model link.
 
         If ``tool_frame`` is empty or already a robot-model link the path is
@@ -159,6 +163,12 @@ class ToolFrameResolver:
 
         :param path: The path to resolve.
         :type path: TrajectoryPathDTO
+        :param cache: Optional caller-owned map of tool frame to
+            ``(link, offset)``. Frames found in it skip the TF tree walk and
+            transform lookup; newly resolved frames are added to it. Callers
+            scope its lifetime (e.g. one planning request) so that a re-broadcast
+            tool frame (recalibration, tool change) is picked up next time.
+        :type cache: dict[str, tuple[str, TransformStamped]] | None
         :returns: The original path, or a copy with ``tool_frame`` and
             ``target_pose`` rewritten to reference a robot-model link.
         :rtype: TrajectoryPathDTO
@@ -170,6 +180,42 @@ class ToolFrameResolver:
         if not frame or frame in self._link_names:
             return path
 
+        if cache is not None and frame in cache:
+            link, offset = cache[frame]
+        else:
+            link, offset = self._lookup_link_offset(frame)
+            if cache is not None:
+                cache[frame] = (link, offset)
+            self._logger.info(f"Resolved tool_frame '{frame}' to robot-model link '{link}'")
+
+        resolved_pose = self._compose(path.target_pose, offset)
+        update: dict[str, object] = {'tool_frame': link, 'target_pose': resolved_pose}
+
+        if path.motion_type == MotionTypeEnum.CIRC:
+            update['circ_point'] = self._compose_point(
+                path.circ_point, path.target_pose, offset
+            )
+
+        self._logger.debug(
+            f"Applied tool_frame '{frame}' -> link '{link}' offset to path {path.path_id}"
+        )
+        return path.model_copy(update=update)
+
+    # endregion: public methods
+
+    # region: private helpers
+    def _lookup_link_offset(self, frame: str) -> tuple[str, TransformStamped]:
+        """Find the URDF link ``frame`` hangs off and the rigid offset to it.
+
+        :param frame: TF frame that is not a robot-model link.
+        :type frame: str
+        :returns: The nearest ancestor robot-model link and the transform
+            giving that link's pose in ``frame`` (``T_F_L``).
+        :rtype: tuple[str, TransformStamped]
+        :raises FrameResolutionError: If link names or the TF buffer are not
+            available, the frame cannot be traced to a link, or the transform
+            lookup fails.
+        """
         if not self._link_names:
             raise FrameResolutionError(
                 f"cannot resolve tool_frame '{frame}': robot model link names are not "
@@ -200,23 +246,8 @@ class ToolFrameResolver:
             raise FrameResolutionError(
                 f"failed to look up transform from '{frame}' to link '{link}': {exc}"
             ) from exc
+        return link, offset
 
-        resolved_pose = self._compose(path.target_pose, offset)
-        update: dict[str, object] = {'tool_frame': link, 'target_pose': resolved_pose}
-
-        if path.motion_type == MotionTypeEnum.CIRC:
-            update['circ_point'] = self._compose_point(
-                path.circ_point, path.target_pose, offset
-            )
-
-        self._logger.info(
-            f"Resolved tool_frame '{frame}' to robot-model link '{link}' for path {path.path_id}"
-        )
-        return path.model_copy(update=update)
-
-    # endregion: public methods
-
-    # region: private helpers
     def _find_parent_link(self, frame: str) -> str | None:
         """Walk the TF parent chain from ``frame`` to the nearest URDF link.
 

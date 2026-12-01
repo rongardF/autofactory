@@ -172,3 +172,38 @@ def test_unresolved_circ_point_inflates_arc_radius() -> None:
 
     broken_radius = _circumradius(start_link, interim, goal_link)
     assert broken_radius > 10 * _circumradius(start, interim, goal)
+
+
+def test_resolve_reuses_cached_frame_lookup_across_paths() -> None:
+    """A shared cache resolves each tool frame once and reuses its offset for later paths."""
+    from unittest.mock import MagicMock
+
+    from movement_controller.enums import MotionTypeEnum
+    from movement_controller.models import TrajectoryPathDTO
+
+    resolver = ToolFrameResolver(MagicMock())
+    resolver._link_names = {'base_link', 'tool0'}
+    resolver._buffer = MagicMock()
+    resolver._buffer.all_frames_as_yaml.return_value = 'calibrated_tcp: {parent: tool0}\n'
+    resolver._buffer.lookup_transform.return_value = _offset()
+
+    paths = [
+        TrajectoryPathDTO(
+            path_id=path_id,
+            motion_type=MotionTypeEnum.LIN,
+            target_pose=_pose(position),
+            tool_frame='calibrated_tcp',
+        )
+        for path_id, position in (
+            ('11111111-1111-4111-8111-111111111111', (1.0, 0.0, 0.0)),
+            ('22222222-2222-4222-8222-222222222222', (0.0, 1.0, 0.0)),
+        )
+    ]
+    cache: dict = {}
+    resolved = [resolver.resolve(p, cache) for p in paths]
+
+    assert resolver._buffer.all_frames_as_yaml.call_count == 1
+    assert resolver._buffer.lookup_transform.call_count == 1
+    assert [r.tool_frame for r in resolved] == ['tool0', 'tool0']
+    assert _xyz(resolved[0].target_pose.pose.position) == pytest.approx((1.1, -0.2, 0.3))
+    assert _xyz(resolved[1].target_pose.pose.position) == pytest.approx((0.1, 0.8, 0.3))

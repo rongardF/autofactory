@@ -36,6 +36,7 @@ from rclpy.lifecycle.node import LifecycleNode
 from rclpy.client import Client
 from rclpy import Future as RosFuture
 
+from geometry_msgs.msg import TransformStamped
 from moveit_msgs.msg import PlanningSceneComponents, RobotState
 from moveit_msgs.srv import GetPlanningScene
 
@@ -351,7 +352,10 @@ class PlanningCoordinator(BasePlannerService):
         TF tool frames (e.g. a calibrated TCP) are rewritten to the nearest URDF
         link with the target pose recomposed through the rigid offset; paths
         already referencing a model link (or with no tool frame) pass through
-        unchanged.
+        unchanged. Each distinct tool frame is looked up once per call; the
+        resulting link and rigid offset are reused for every other path in this
+        request, so all paths share a consistent offset and a re-broadcast tool
+        frame (recalibration, tool change) is picked up by the next request.
 
         :param groups: Groups of paths to resolve.
         :type groups: list[list[TrajectoryPathDTO]]
@@ -359,8 +363,9 @@ class PlanningCoordinator(BasePlannerService):
         :rtype: list[list[TrajectoryPathDTO]]
         :raises FrameResolutionError: If any path's tool frame cannot be resolved.
         """
+        cache: dict[str, tuple[str, TransformStamped]] = {}
         return [
-            [self._frame_resolver.resolve(path) for path in group]
+            [self._frame_resolver.resolve(path, cache) for path in group]
             for group in groups
         ]
 
