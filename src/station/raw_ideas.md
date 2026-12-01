@@ -1,0 +1,46 @@
+- new package called 'station'; the currently existing 'station' package files will be copied to 'station_old'  folder to keep those files
+- new node called 'station_manager' in the new 'station' package
+- node will be lifecycle node
+- no automated tests should be implemented at this phase
+- no reference to design docs SPEC, raw_ideas, IMPLEMENTATION in the implemented code as these files will not be committed
+- the node will be responsible for configuring and activating all station lifecycle nodes that are specified
+    - the node will use node_manager from station_utils package
+    - there will be a static array of nodes defined that will be activated in on_activate step, curretnly it will be following nodes:
+        - world manager (Moviet2)
+        - world manager (Gazebo)
+        - station_cache repository
+        - movement_controller
+    - the nodes must be configured and activated in an order they are specified
+    - the node is also responsible for deactviating and cleaning up nodes in a reverese order that they are specified
+    - configur&activation (CA) process must be sequential and we move onto next node only once previous one has successfully been configured and activated
+    - if any of the nodes CA fails during the whole activation process then all transistioned nodes must be rolled back to original state in the reverse order that they were CA-d
+- in case of configuration or actviation failure:
+    - make a note of the node that failed
+    - try to read the transistion failure from '/transition_error' topic that has 'transition_error.source_node' == failing node name
+    - publish transistion failure message on '/transition_error' topic with message saying 'Station activation failed because activating "{failed_node_name}" node failed. Node "{failed_node_name}" failed to {configure|activate}: {transition_error.message}. Please contact station technician.'; the source_node for the transistion error message will be station_activation node name
+    - rollback all the nodes that got activated and configured; best-effort
+- parameters:
+    - 'nodes' as an array of strings that provide FQ node names to be activated; the order in which they are provided is important as it defines the order of configuring+activating the nodes; dependency nodes should be configured&activated first
+    - 'expected_state' as an array of integers; integers match a lifecycle state ID number that the node is expected to be in after 'station_manager' node has been activated
+- transistions:
+    - on configure:
+        - create a frozen node configuration model
+        - create a node manager for every specified node; do not initialize them
+    - on activate:
+        - loop over all node manager and try to transition them into state that is their 'expected' lifecycle state
+        - must have rollback in case activation fails + publishing to '/transistion_error' topic
+    - deactivate:
+        - loop over all nodes and deactviate + cleanup (in reverse order)
+        - best effort, if fails then publish to '/transistion_error' topic
+    - cleanup:
+        - remove config
+        - remove all node managers
+        - remove internal services (node managers)
+    - shutdown must be implemented
+- this node will have only one subscription for topic '/fault':
+    - this topic is global topic (not node private) to which it is expected that everyone can publish
+    - this topic is latched with depth of 1
+    - the node will create publisher only when it gets activated and will remvoe the publisher when it gets deactivated
+    - this topic is meant to signal if there is any fault state in any of the nodes
+- this node will monitor each nodes (that it manages) states (using node manager callbacks) and if any transistions into anything else than what is specified for this node in the 'expected_state' parameter then it will publish on the '/fault' topic; if the state of the node changes back into 'expected_state' (and no other node has anything else that is not expected) then we will publish 'False' on the '/fault' topic to signal that the fault got resolved
+- 

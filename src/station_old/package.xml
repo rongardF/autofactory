@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>station</name>
+  <version>0.0.0</version>
+  <description>TODO: Package description</description>
+  <maintainer email="dev@movement-controller.local">root</maintainer>
+  <license>BSD-3</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>movement_controller</exec_depend>
+  <exec_depend>cameras</exec_depend>
+  <exec_depend>repositories</exec_depend>
+  <exec_depend>world_manager</exec_depend>
+  <exec_depend>tools_manager</exec_depend>
+  <exec_depend>production_manager</exec_depend>
+  <exec_depend>station_workplace</exec_depend>
+  <exec_depend>product_carrier</exec_depend>
+  <exec_depend>manufacturing_executor</exec_depend>
+  <exec_depend>localization</exec_depend>
+  <exec_depend>execution_optimizer</exec_depend>
+  <exec_depend>pattern_executors</exec_depend>
+  <exec_depend>endtools</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
