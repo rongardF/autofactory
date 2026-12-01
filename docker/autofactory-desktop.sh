@@ -38,7 +38,7 @@ browser() {
     openbox > /tmp/autofactory-desktop/openbox.log 2>&1 &
     x11vnc -display :99 -localhost -rfbport 5900 -forever -shared -nopw \
         > /tmp/autofactory-desktop/vnc.log 2>&1 &
-    websockify --web=/usr/share/novnc 0.0.0.0:6080 localhost:5900 \
+    websockify --web=/usr/share/novnc 127.0.0.1:6080 localhost:5900 \
         > /tmp/autofactory-desktop/websockify.log 2>&1 &
     python3 - <<'PYREADY'
 import time

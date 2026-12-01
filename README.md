@@ -196,8 +196,10 @@ For the browser desktop, open
 Launch Gazebo and RViz from the VS Code container terminal using the usual ROS
 launch commands; their windows appear on the selected desktop. The browser
 contains a window manager, so both applications can be moved and resized.
-The browser endpoint is published only on localhost; do not expose or publicly
-forward port 6080, since this local development desktop has no password.
+The container uses host networking so a real UR robot can connect back to the
+driver (ports 50001-50004). The browser endpoint listens only on localhost; do
+not expose or publicly forward port 6080, since this local development desktop
+has no password.
 
 The browser path deliberately uses CPU rendering; passing an NVIDIA GPU into an
 Xvfb session alone does not provide GPU OpenGL. macOS Docker containers cannot

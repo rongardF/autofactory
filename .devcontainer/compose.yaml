@@ -6,6 +6,10 @@ services:
       dockerfile: docker/Dockerfile
       target: development
     init: true
+    # A real UR robot connects back to the driver (reverse/trajectory/script-command
+    # sockets 50001-50004) at the address the driver sees as its own; on a bridge
+    # network that is an unreachable container IP.
+    network_mode: host
     entrypoint: ["/usr/local/bin/autofactory-desktop"]
     command: ["sleep", "infinity"]
     shm_size: 1gb
@@ -27,5 +31,3 @@ services:
       GZ_IP: 127.0.0.1
     volumes:
       - ..:/workspaces/autofactory
-    ports:
-      - "127.0.0.1:6080:6080"
