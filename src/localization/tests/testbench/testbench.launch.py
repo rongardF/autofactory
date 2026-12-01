@@ -24,25 +24,45 @@
 # CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
-"""Testbench for the ``mock_localizer`` node.
+"""Localization testbench launch.
 
 Brings up, in one launch:
 
-- the whole simulated station (``station.launch.py``): Gazebo with the
-  ``mock_product`` world, ``move_group``, the ``movement_controller`` and the
-  simulated ``basler_camera``;
-- the ``mock_localizer`` lifecycle node (started Unconfigured).
+- the movement controller stack (headless Gazebo with the repository's
+  ``assets/station.world``, ``move_group``, the ``movement_controller`` and the world
+  managers) with ``urdf/station.urdf`` / ``srdf/station.srdf`` (generated from the
+  repository's ``assets/station.urdf.xacro`` / ``assets/station.srdf.xacro``);
+- the simulated robot controller supervised by the movement controller;
+- the simulated ``basler_camera``;
+- the ``mock_product`` model, spawned at ``MOCK_PRODUCT_POSE`` in the world;
+- the ``mock_localizer`` lifecycle node.
 
 Only the ``station_workplace`` interface is not launched; the notebook
 ``testbench.ipynb`` mocks it. All lifecycle nodes start Unconfigured; drive them from
-the notebook. Normally started with ``setup.sh``.
+the notebook. Normally started with ``setup.sh``, which also copies the object models
+to ``/tmp/station/object_models``.
+
+GUIs are started separately: ``ros2 run movement_controller gazebo_gui`` and
+``ros2 run movement_controller rviz_gui urdf_file_path:=<urdf/station.urdf> srdf_file_path:=<srdf/station.srdf>``.
 """
 
+from pathlib import Path
+
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
+from launch.actions import GroupAction, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import PathJoinSubstitution
+from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+
+HERE = Path(__file__).resolve().parent
+WORLD_FILE = HERE.parents[3] / 'assets' / 'station.world'
+# Must match the world name in WORLD_FILE
+WORLD_NAME = 'lab'
+MOCK_PRODUCT_FILE = '/tmp/station/object_models/mock_product/model.sdf'
+# Pose of the mock_product model in the world (x, y, z), resting on top of the conveyor
+# (z = conveyor height); the notebook's CARRIER_POSE matches it
+MOCK_PRODUCT_POSE = ('0.85', '0.25', '0.865')
 
 
 def _include(package: str, launch_file: str, arguments: dict) -> GroupAction:
@@ -61,25 +81,29 @@ def _include(package: str, launch_file: str, arguments: dict) -> GroupAction:
 
 
 def generate_launch_description() -> LaunchDescription:
-    """Declare the testbench arguments and start the station and the localizer."""
-    gui = LaunchConfiguration('gui')
-    rviz = LaunchConfiguration('rviz')
-
-    declared_arguments = [
-        DeclareLaunchArgument('gui', default_value='true', choices=['true', 'false'],
-                              description='Start the Gazebo GUI (false = server only).'),
-        DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false'],
-                              description='Start RViz.'),
-    ]
-
-    station = _include('station', 'station.launch.py', {
-        'gazebo_gui': gui,
-        'rviz': rviz,
-        'world_file': PathJoinSubstitution(
-            [FindPackageShare('station'), 'config', 'world', 'mock_product.world']),
+    """Start the movement controller stack, the robot controller, the camera and the localizer."""
+    # Also starts Gazebo and the world managers; the world name is read from the world file.
+    movement_controller = _include('movement_controller', 'launch.py', {
+        'simulated': 'true',
+        'urdf_file_path': str(HERE / 'urdf' / 'station.urdf'),
+        'srdf_file_path': str(HERE / 'srdf' / 'station.srdf'),
+        'world_file': str(WORLD_FILE),
+        'robot_controller_node_name': 'robot_controller',
     })
+    robot_controller = _include('robot_controller', 'simulated_robot_controller.launch.py', {
+        'node_name': 'robot_controller',
+    })
+    cameras = _include('cameras', 'cameras.launch.py', {'simulated': 'true'})
+    # Waits for the world's create service, so it can start together with Gazebo
+    mock_product = Node(
+        package='ros_gz_sim',
+        executable='create',
+        output='screen',
+        arguments=['-world', WORLD_NAME, '-file', MOCK_PRODUCT_FILE, '-name', 'mock_product',
+                   '-x', MOCK_PRODUCT_POSE[0], '-y', MOCK_PRODUCT_POSE[1], '-z', MOCK_PRODUCT_POSE[2]],
+    )
     localizer = _include('localization', 'mock_localizer.launch.py', {
         'use_sim_time': 'true',
     })
 
-    return LaunchDescription([*declared_arguments, station, localizer])
+    return LaunchDescription([movement_controller, robot_controller, cameras, mock_product, localizer])

@@ -3,11 +3,13 @@
 Brings up, in one launch, the station of the ``station`` package as far as the
 manufacturing loop needs it:
 
-- Gazebo (``world/testbench.world``, world ``default``), ``move_group``, RViz and the
-  ``movement_controller`` through the ``movement_controller`` launch, with the testbench scene
-  ``urdf/station.urdf.xacro`` (station, UR robot, camera, tool rack and mount, plus the
-  product_carrier conveyor and the RFID scanner) and ``srdf/station.srdf.xacro``;
-- ``gazebo_world_manager`` and ``moveit2_world_manager`` (``world_manager``);
+- the headless Gazebo server (the repository's ``assets/station.world``, world ``lab``), ``move_group``,
+  the ``movement_controller`` and the ``gazebo_world_manager``/``moveit2_world_manager`` through
+  the ``movement_controller`` launch, with the static testbench scene ``urdf/station.urdf``
+  (station, UR robot, camera, tool rack and mount, plus the product_carrier conveyor and the
+  RFID scanner) and ``srdf/station.srdf``;
+- the simulated ``robot_controller`` (``robot_controller`` launch), configured and activated by
+  the ``movement_controller``;
 - the simulated ``basler_camera`` (``cameras``);
 - ``station_cache`` and ``object_model_storage`` (local), ``operation_repository``,
   ``image_repository`` and ``material_repository`` (``repositories``), ``production_manager``
@@ -26,6 +28,9 @@ The local-mode files must be in ``download_path`` beforehand; ``setup.sh`` copie
 this launch::
 
     ./setup.sh
+
+GUIs are started separately: ``ros2 run movement_controller gazebo_gui`` and
+``ros2 run movement_controller rviz_gui urdf_file_path:=<urdf/station.urdf> srdf_file_path:=<srdf/station.srdf>``.
 """
 
 from pathlib import Path
@@ -38,8 +43,9 @@ from launch_ros.actions import LifecycleNode
 from launch_ros.substitutions import FindPackageShare
 
 HERE = Path(__file__).resolve().parent
-# Must match the world name in world/testbench.world and the workplace simulation.world_name.
-WORLD_NAME = 'default'
+WORLD_FILE = HERE.parents[3] / 'assets' / 'station.world'
+# Must match the world name in WORLD_FILE and the workplace simulation.world_name.
+WORLD_NAME = 'lab'
 
 
 def _include(package: str, launch_file: str, arguments: dict) -> GroupAction:
@@ -57,7 +63,7 @@ def _include(package: str, launch_file: str, arguments: dict) -> GroupAction:
     )
 
 
-def _lifecycle_node(package: str, executable: str, parameters: dict) -> GroupAction:
+def _lifecycle_node(package: str, executable: str, parameters: dict, sim_time: bool = False) -> GroupAction:
     """A lifecycle node of ``package`` named after its executable, started Unconfigured."""
     return GroupAction(
         [
@@ -67,7 +73,7 @@ def _lifecycle_node(package: str, executable: str, parameters: dict) -> GroupAct
                 name=executable,
                 namespace='',
                 output='screen',
-                parameters=[{**parameters, 'use_sim_time': True}],
+                parameters=[{**parameters, 'use_sim_time': sim_time}],
             )
         ],
         scoped=True,
@@ -76,18 +82,12 @@ def _lifecycle_node(package: str, executable: str, parameters: dict) -> GroupAct
 
 def generate_launch_description() -> LaunchDescription:
     """Declare the testbench arguments and start the station."""
-    gui = LaunchConfiguration('gui')
-    rviz = LaunchConfiguration('rviz')
     station_id = LaunchConfiguration('station_id')
     download_path = LaunchConfiguration('download_path')
     assembly_file = PathJoinSubstitution([download_path, 'mock_assembly_file.json'])
     materials_file = PathJoinSubstitution([download_path, 'materials.json'])
 
     declared_arguments = [
-        DeclareLaunchArgument('gui', default_value='true', choices=['true', 'false'],
-                              description='Start the Gazebo GUI (false = server only).'),
-        DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false'],
-                              description='Start RViz.'),
         DeclareLaunchArgument('station_id', default_value='c330289c-0db3-4b5b-9fe0-3d9b63bedb72',
                               description='Station UUID4 (repositories, production_manager).'),
         DeclareLaunchArgument('download_path', default_value='/tmp/station',
@@ -95,20 +95,17 @@ def generate_launch_description() -> LaunchDescription:
                               'mock_assembly_file.json and materials.json.'),
     ]
 
+    # Also starts the world managers; the world name is read from the world file.
     movement_controller = _include('movement_controller', 'launch.py', {
-        'model': 'ur10',
         'simulated': 'true',
         'debug': 'false',
-        'rviz': rviz,
-        'urdf_file': str(HERE / 'urdf' / 'station.urdf.xacro'),
-        'srdf_file': str(HERE / 'srdf' / 'station.srdf.xacro'),
-        'world_file': str(HERE / 'world' / 'testbench.world'),
-        'gz_resource_path': PathJoinSubstitution([FindPackageShare('station'), 'config', 'model']),
-        'gazebo_gui': gui,
+        'urdf_file_path': str(HERE / 'urdf' / 'station.urdf'),
+        'srdf_file_path': str(HERE / 'srdf' / 'station.srdf'),
+        'world_file': str(WORLD_FILE),
+        'robot_controller_node_name': 'robot_controller',
     })
-    world_manager = _include('world_manager', 'world_manager.launch.py', {
-        'simulated': 'true',
-        'world_name': WORLD_NAME,
+    robot_controller = _include('robot_controller', 'simulated_robot_controller.launch.py', {
+        'node_name': 'robot_controller',
     })
     cameras = _include('cameras', 'cameras.launch.py', {'simulated': 'true'})
     tools_manager = _include('tools_manager', 'tools_manager_launch.py', {
@@ -123,7 +120,6 @@ def generate_launch_description() -> LaunchDescription:
         'local_manager': 'true',
         'assembly_file_path': assembly_file,
         'station_id': station_id,
-        'use_sim_time': 'true',
     })
     conveyor = _include('product_carrier', 'conveyor.launch.py', {'simulated': 'true'})
     # The workplace launch also starts the RFID scanner (simulated, node simatic_rf240r_ascii).
@@ -137,10 +133,11 @@ def generate_launch_description() -> LaunchDescription:
         'use_sim_time': 'true',
     })
 
+    # Cached values expire on the clock of the endtools that store them, so it stays on sim time.
     station_cache = _lifecycle_node('repositories', 'station_cache', {
         'station_id': station_id,
         'local_cache': True,
-    })
+    }, sim_time=True)
     object_model_storage = _lifecycle_node('repositories', 'object_model_storage', {
         'station_id': station_id,
         'local_storage': True,
@@ -162,7 +159,7 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription([
         *declared_arguments,
         movement_controller,
-        world_manager,
+        robot_controller,
         cameras,
         tools_manager,
         station_cache,

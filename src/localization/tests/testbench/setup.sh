@@ -27,15 +27,20 @@
 # POSSIBILITY OF SUCH DAMAGE.
 #
 # Launch the mock_localizer testbench: simulated station + mock_localizer.
-# Extra arguments are forwarded to the launch, e.g.:
 #
-#   ./setup.sh                              # Gazebo GUI + RViz
-#   ./setup.sh gui:=false rviz:=false       # headless
+# Copies the repository's assets/models to /tmp/station/object_models (URDF meshes,
+# world and mock_product models) and runs testbench.launch.py (headless):
+#
+#   ./setup.sh
+#
+# GUIs (in another shell): ros2 run movement_controller gazebo_gui
+#                          ros2 run movement_controller rviz_gui urdf_file_path:=... srdf_file_path:=...
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE_DIR="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
+OBJECT_MODELS_DIR=/tmp/station/object_models
 
 # Environment (setup scripts are not 'set -u' safe)
 set +u
@@ -45,6 +50,10 @@ fi
 source /opt/ros/jazzy/setup.bash
 source "${WORKSPACE_DIR}/install/setup.bash"
 set -u
+
+# Object models (URDF meshes, model:// of the world) are read from OBJECT_MODELS_DIR
+mkdir -p "${OBJECT_MODELS_DIR}"
+cp -r "${WORKSPACE_DIR}/assets/models/." "${OBJECT_MODELS_DIR}/"
 
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}"
 

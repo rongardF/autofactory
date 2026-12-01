@@ -29,14 +29,14 @@
 #
 # Prepare the local-mode files and launch the manufacturing_executor testbench.
 #
-# Copies the assets into DOWNLOAD_PATH (object_model_storage download_path and
+# Copies the repository's assets/models to /tmp/station/object_models (URDF meshes,
+# world models), the assets into DOWNLOAD_PATH (object_model_storage download_path and
 # operation/production assembly file location), puts DOWNLOAD_PATH on
 # GZ_SIM_RESOURCE_PATH and runs testbench.launch.py. The carrier and product SDF
 # models (large meshes) are taken from the station_workplace testbench assets.
 # Extra arguments are forwarded to the launch, e.g.:
 #
-#   ./setup.sh                 # Gazebo GUI + RViz
-#   ./setup.sh gui:=false rviz:=false
+#   ./setup.sh                 # headless; GUIs: ros2 run movement_controller gazebo_gui / rviz_gui
 #   DOWNLOAD_PATH=/tmp/other ./setup.sh
 
 set -euo pipefail
@@ -46,6 +46,7 @@ WORKSPACE_DIR="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
 ASSETS_DIR="${SCRIPT_DIR}/assets"
 MODELS_DIR="${WORKSPACE_DIR}/src/station_workplace/tests/testbench/assets"
 DOWNLOAD_PATH="${DOWNLOAD_PATH:-/tmp/station}"
+OBJECT_MODELS_DIR=/tmp/station/object_models
 
 # Model IDs, see assets/local_storage.json
 CARRIER_SDF_ID=c4e38990-3383-4375-b2ac-0d1468d6604f
@@ -61,6 +62,10 @@ fi
 source /opt/ros/jazzy/setup.bash
 source "${WORKSPACE_DIR}/install/setup.bash"
 set -u
+
+# Object models (URDF meshes, model:// of the world) are read from OBJECT_MODELS_DIR
+mkdir -p "${OBJECT_MODELS_DIR}"
+cp -r "${WORKSPACE_DIR}/assets/models/." "${OBJECT_MODELS_DIR}/"
 
 # Assets; existing entries are removed first so 'cp -r' does not nest folders
 mkdir -p "${DOWNLOAD_PATH}"

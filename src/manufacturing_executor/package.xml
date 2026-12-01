@@ -34,6 +34,7 @@
   <exec_depend>station_workplace</exec_depend>
   <exec_depend>localization</exec_depend>
   <exec_depend>movement_controller</exec_depend>
+  <exec_depend>robot_controller</exec_depend>
   <exec_depend>cameras</exec_depend>
   <exec_depend>repositories</exec_depend>
   <exec_depend>production_manager</exec_depend>
