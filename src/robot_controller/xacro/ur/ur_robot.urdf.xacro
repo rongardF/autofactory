@@ -1,0 +1,154 @@
+<?xml version="1.0"?>
+<!-- Universal Robots arm (ur_type) with its ros2_control description, as the macro 'ur_arm'.
+     Self-contained, see LICENSE in this folder: the macros in this folder are copied from ur_description
+     and ur_robot_driver, the model data of each ur_type is in models/<ur_type>.yaml and the meshes are
+     referenced under models_dir.
+
+     Usage in a higher-level xacro:
+       <xacro:include filename="<path to this folder>/ur_robot.urdf.xacro"/>
+       <xacro:ur_arm name="ur10e" ur_type="ur10e" parent="station" origin_xyz="0.3 0 0.9" simulated="true"/>
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <xacro:include filename="ur_macro.urdf.xacro"/>
+  <xacro:include filename="ur_ros2_control.urdf.xacro"/>
+  <xacro:include filename="ur_gz_ros2_control.urdf.xacro"/>
+
+  <!-- Model data of every ur_type, loaded when this file is included so the relative paths resolve
+       against this folder. -->
+  <xacro:property name="ur_arm_model_data" lazy_eval="false" value="${dict(
+      ur3=xacro.load_yaml('models/ur3.yaml'),
+      ur5=xacro.load_yaml('models/ur5.yaml'),
+      ur10=xacro.load_yaml('models/ur10.yaml'),
+      ur3e=xacro.load_yaml('models/ur3e.yaml'),
+      ur5e=xacro.load_yaml('models/ur5e.yaml'),
+      ur7e=xacro.load_yaml('models/ur7e.yaml'),
+      ur10e=xacro.load_yaml('models/ur10e.yaml'),
+      ur12e=xacro.load_yaml('models/ur12e.yaml'),
+      ur16e=xacro.load_yaml('models/ur16e.yaml'),
+      ur8long=xacro.load_yaml('models/ur8long.yaml'),
+      ur15=xacro.load_yaml('models/ur15.yaml'),
+      ur18=xacro.load_yaml('models/ur18.yaml'),
+      ur20=xacro.load_yaml('models/ur20.yaml'),
+      ur30=xacro.load_yaml('models/ur30.yaml'))}"/>
+
+  <xacro:property name="ur_arm_joint_names"
+    value="${['shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint', 'wrist_1_joint', 'wrist_2_joint', 'wrist_3_joint']}"/>
+
+  <!--
+    name:              robot name (ros2_control system name)
+    ur_type:           ur3, ur5, ur10, ur3e, ur5e, ur7e, ur10e, ur12e, ur16e, ur8long, ur15, ur18, ur20, ur30
+    simulated:         true = Gazebo (gz_ros2_control); false = real robot (ur_robot_driver)
+    parent:            link the robot base is mounted on
+    origin_xyz/_rpy:   pose of the robot base relative to parent (m, rad)
+    initial_positions: initial joint positions in rad (simulation only), in the order
+                       shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3
+    models_dir:        folder holding ur/meshes/<model>/... (a copy of assets/models)
+    model_data_file:   model data YAML replacing models/<ur_type>.yaml, e.g. with calibrated kinematics;
+                       a relative path is resolved against the including file
+    robot_ip:          IP address of the robot; required when simulated is false
+    The remaining parameters are passed to the UR hardware interface (real robot only).
+  -->
+  <xacro:macro name="ur_arm" params="
+    name
+    ur_type
+    simulated:=true
+    parent:=station
+    origin_xyz:='0 0 0'
+    origin_rpy:='0 0 0'
+    initial_positions:='3.14 -1.57 -1.57 -3.14 -1.57 0.0'
+    models_dir:=/tmp/station/object_models
+    model_data_file:=''
+    tf_prefix:=''
+    transmission_hw_interface:=''
+    safety_limits:=false
+    safety_pos_margin:=0.15
+    safety_k_position:=20
+    robot_ip:=''
+    reverse_ip:=0.0.0.0
+    script_command_port:=50004
+    reverse_port:=50001
+    script_sender_port:=50002
+    trajectory_port:=50003
+    verify_robot_model:=false
+    use_tool_communication:=false
+    tool_voltage:=0
+    tool_parity:=0
+    tool_baud_rate:=115200
+    tool_stop_bits:=1
+    tool_rx_idle_chars:=1.5
+    tool_tx_idle_chars:=3.5
+    tool_device_name:=/tmp/ttyUR
+    tool_tcp_port:=54321
+    ">
+    <xacro:if value="${model_data_file == '' and ur_type not in ur_arm_model_data}">
+      ${xacro.fatal("Unknown ur_type '" + ur_type + "', expected one of: " + ', '.join(ur_arm_model_data))}
+    </xacro:if>
+    <xacro:if value="${not simulated and robot_ip == ''}">
+      ${xacro.fatal('robot_ip is required when simulated is false, e.g. robot_ip="192.168.1.9"')}
+    </xacro:if>
+    <xacro:property name="initial_position_values" value="${str(initial_positions).split()}"/>
+    <xacro:if value="${len(initial_position_values) != len(ur_arm_joint_names)}">
+      ${xacro.fatal('initial_positions needs 6 values (shoulder_pan ... wrist_3), got: ' + str(initial_positions))}
+    </xacro:if>
+
+    <!-- models_dir is also used by get_mesh_path (ur_common.urdf.xacro) -->
+    <xacro:if value="${model_data_file != ''}">
+      <xacro:property name="model_data" value="${xacro.load_yaml(model_data_file)}" lazy_eval="false"/>
+    </xacro:if>
+    <xacro:unless value="${model_data_file != ''}">
+      <xacro:property name="model_data" value="${ur_arm_model_data[ur_type]}"/>
+    </xacro:unless>
+
+    <xacro:ur_robot
+      name="${name}"
+      tf_prefix="${tf_prefix}"
+      parent="${parent}"
+      model_data="${model_data}"
+      safety_limits="${safety_limits}"
+      safety_pos_margin="${safety_pos_margin}"
+      safety_k_position="${safety_k_position}"
+      >
+      <origin xyz="${origin_xyz}" rpy="${origin_rpy}"/>
+    </xacro:ur_robot>
+
+    <xacro:if value="${simulated}">
+      <xacro:ur_gz_ros2_control
+        name="${name}"
+        tf_prefix="${tf_prefix}"
+        initial_positions="${dict((ur_arm_joint_names[i], float(initial_position_values[i])) for i in python.range(6))}"
+        controllers_file="$(find robot_controller)/config/ur/controllers.yaml"
+      />
+    </xacro:if>
+
+    <xacro:unless value="${simulated}">
+      <xacro:ur_ros2_control
+        name="${name}"
+        tf_prefix="${tf_prefix}"
+        ur_type="${ur_type}"
+        model_data="${model_data}"
+        transmission_hw_interface="${transmission_hw_interface}"
+        headless_mode="true"
+        use_tool_communication="${use_tool_communication}"
+        tool_voltage="${tool_voltage}"
+        tool_parity="${tool_parity}"
+        tool_baud_rate="${tool_baud_rate}"
+        tool_stop_bits="${tool_stop_bits}"
+        tool_rx_idle_chars="${tool_rx_idle_chars}"
+        tool_tx_idle_chars="${tool_tx_idle_chars}"
+        tool_device_name="${tool_device_name}"
+        tool_tcp_port="${tool_tcp_port}"
+        robot_ip="${robot_ip}"
+        script_filename="$(find ur_client_library)/resources/external_control.urscript"
+        output_recipe_filename="$(find ur_robot_driver)/resources/rtde_output_recipe.txt"
+        input_recipe_filename="$(find ur_robot_driver)/resources/rtde_input_recipe.txt"
+        reverse_ip="${reverse_ip}"
+        script_command_port="${script_command_port}"
+        reverse_port="${reverse_port}"
+        script_sender_port="${script_sender_port}"
+        trajectory_port="${trajectory_port}"
+        verify_robot_model="${verify_robot_model}"
+        non_blocking_read="false"
+      />
+    </xacro:unless>
+  </xacro:macro>
+</robot>

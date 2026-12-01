@@ -1,0 +1,269 @@
+# ur18 model data for ur_robot.urdf.xacro: joint limits, default kinematics, physical and
+# visual parameters, merged from ur_description config/ur18/*.yaml (BSD-3-Clause, see ../LICENSE).
+# Angles are in radians; mesh paths are relative to <models_dir>/ur/.
+joint_limits:
+  shoulder_pan_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 433.0
+    max_position: 6.283185307179586
+    max_velocity: 3.141592653589793
+    min_position: -6.283185307179586
+  shoulder_lift_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 433.0
+    max_position: 6.283185307179586
+    max_velocity: 3.141592653589793
+    min_position: -6.283185307179586
+  elbow_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 204.0
+    max_position: 3.141592653589793
+    max_velocity: 4.1887902047863905
+    min_position: -3.141592653589793
+  wrist_1_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 70.0
+    max_position: 6.283185307179586
+    max_velocity: 5.235987755982989
+    min_position: -6.283185307179586
+  wrist_2_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 70.0
+    max_position: 6.283185307179586
+    max_velocity: 5.235987755982989
+    min_position: -6.283185307179586
+  wrist_3_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 70.0
+    max_position: 6.283185307179586
+    max_velocity: 5.235987755982989
+    min_position: -6.283185307179586
+kinematics:
+  shoulder:
+    x: 0
+    y: 0
+    z: 0.2186
+    roll: 0
+    pitch: 0
+    yaw: 0
+  upper_arm:
+    x: 0
+    y: 0
+    z: 0
+    roll: 1.570796327
+    pitch: 0
+    yaw: 0
+  forearm:
+    x: -0.475
+    y: 0
+    z: 0
+    roll: 0
+    pitch: 0
+    yaw: 0
+  wrist_1:
+    x: -0.3389
+    y: 0
+    z: 0.1824
+    roll: 0
+    pitch: 0
+    yaw: 0
+  wrist_2:
+    x: 0
+    y: -0.1361
+    z: -2.791457662093657e-11
+    roll: 1.570796327
+    pitch: 0
+    yaw: 0
+  wrist_3:
+    x: 0
+    y: 0.1434
+    z: -2.941183164909849e-11
+    roll: 1.570796326589793
+    pitch: 3.141592653589793
+    yaw: 3.141592653589793
+  hash: calib_141559178124808281
+offsets:
+  shoulder_offset: 0.109
+  elbow_offset: 0.134242
+inertia_parameters:
+  base_mass: 4.0
+  shoulder_mass: 9.9883
+  upper_arm_mass: 14.2009
+  forearm_mass: 5.52
+  wrist_1_mass: 2.089
+  wrist_2_mass: 2.0869
+  wrist_3_mass: 1.0666
+  shoulder_radius: x0.060
+  upper_arm_radius: x0.054
+  elbow_radius: x0.060
+  forearm_radius: x0.040
+  wrist_radius: x0.045
+  links:
+    base:
+      radius: 0.17
+      length: 0.1
+  center_of_mass:
+    shoulder_cog:
+      x: 2.4e-05
+      y: -0.025304
+      z: -0.033309
+    upper_arm_cog:
+      x: -0.166336
+      y: -8.8e-05
+      z: 0.190204
+    forearm_cog:
+      x: -0.139248
+      y: 2.1e-05
+      z: 0.073101
+    wrist_1_cog:
+      x: 2.5e-05
+      y: -0.016413
+      z: -0.019695
+    wrist_2_cog:
+      x: 2.5e-05
+      y: 0.015886
+      z: -0.01996
+    wrist_3_cog:
+      x: -1.8e-05
+      y: -0.000112
+      z: -0.053397
+  rotation:
+    shoulder:
+      roll: 1.570796326794897
+      pitch: 0
+      yaw: 0
+    upper_arm:
+      roll: 0
+      pitch: 0
+      yaw: 0
+    forearm:
+      roll: 0
+      pitch: 0
+      yaw: 0
+    wrist_1:
+      roll: 1.570796326794897
+      pitch: 0
+      yaw: 0
+    wrist_2:
+      roll: -1.570796326794897
+      pitch: 0
+      yaw: 0
+    wrist_3:
+      roll: 0
+      pitch: 0
+      yaw: 0
+  tensor:
+    shoulder:
+      ixx: 0.051334
+      ixy: 2.5e-05
+      ixz: -1.6e-05
+      iyy: 0.047702
+      iyz: 0.008805
+      izz: 0.034263
+    upper_arm:
+      ixx: 0.045094
+      ixy: 0.000179
+      ixz: -0.024705
+      iyy: 0.630805
+      iyz: -2.0e-05
+      izz: 0.625724
+    forearm:
+      ixx: 0.016891
+      ixy: 0.0
+      ixz: 0.009081
+      iyy: 0.129732
+      iyz: 3.0e-06
+      izz: 0.123451
+    wrist_1:
+      ixx: 0.004339
+      ixy: 1.9e-05
+      ixz: 1.0e-06
+      iyy: 0.002548
+      iyz: 0.000706
+      izz: 0.003912
+    wrist_2:
+      ixx: 0.004288
+      ixy: 1.7e-05
+      ixz: -3.0e-06
+      iyy: 0.002566
+      iyz: -0.000716
+      izz: 0.003927
+    wrist_3:
+      ixx: 0.001406
+      ixy: -3.0e-06
+      ixz: 1.0e-05
+      iyy: 0.001404
+      iyz: -2.4e-05
+      izz: 0.001002
+mesh_files:
+  # modify the mesh name and path here to have the XACRO pointed to correct location
+  base:
+    visual:
+      mesh:
+        path: ur/meshes/ur15/visual/base.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur15/collision/base.stl
+  shoulder:
+    visual:
+      mesh:
+        path: ur/meshes/ur15/visual/shoulder.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur15/collision/shoulder.stl
+  upper_arm:
+    visual:
+      mesh:
+        path: ur/meshes/ur18/visual/upperarm.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur18/collision/upperarm.stl
+  forearm:
+    visual:
+      mesh:
+        path: ur/meshes/ur18/visual/forearm.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur18/collision/forearm.stl
+  wrist_1:
+    visual:
+      mesh:
+        path: ur/meshes/ur15/visual/wrist1.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur15/collision/wrist1.stl
+    visual_offset: -0.0502
+  wrist_2:
+    visual:
+      mesh:
+        path: ur/meshes/ur15/visual/wrist2.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur15/collision/wrist2.stl
+    visual_offset: -0.064
+  wrist_3:
+    visual:
+      mesh:
+        path: ur/meshes/ur15/visual/wrist3.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur15/collision/wrist3.stl
+    visual_offset: -0.0715

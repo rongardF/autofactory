@@ -1,0 +1,8 @@
+# Inject a robot state into the simulated robot controller.
+# A state other than OPERATIONAL persists (and makes activation fail) until this service
+# is called with OPERATIONAL.
+uint8  state        # robot_controller/RobotState constant
+string description  # optional detail reported as RobotState.description
+---
+bool   success
+string error_message  # reason of the failure; empty on success

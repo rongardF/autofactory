@@ -1,0 +1,269 @@
+# ur30 model data for ur_robot.urdf.xacro: joint limits, default kinematics, physical and
+# visual parameters, merged from ur_description config/ur30/*.yaml (BSD-3-Clause, see ../LICENSE).
+# Angles are in radians; mesh paths are relative to <models_dir>/ur/.
+joint_limits:
+  shoulder_pan_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 738.0
+    max_position: 6.283185307179586
+    max_velocity: 2.0943951023931953
+    min_position: -6.283185307179586
+  shoulder_lift_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 738.0
+    max_position: 6.283185307179586
+    max_velocity: 2.0943951023931953
+    min_position: -6.283185307179586
+  elbow_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 433.0
+    max_position: 3.141592653589793
+    max_velocity: 2.6179938779914944
+    min_position: -3.141592653589793
+  wrist_1_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 107.0
+    max_position: 6.283185307179586
+    max_velocity: 3.6651914291880923
+    min_position: -6.283185307179586
+  wrist_2_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 107.0
+    max_position: 6.283185307179586
+    max_velocity: 3.6651914291880923
+    min_position: -6.283185307179586
+  wrist_3_joint:
+    has_acceleration_limits: false
+    has_effort_limits: true
+    has_position_limits: true
+    has_velocity_limits: true
+    max_effort: 107.0
+    max_position: 6.283185307179586
+    max_velocity: 3.6651914291880923
+    min_position: -6.283185307179586
+kinematics:
+  shoulder:
+    x: 0
+    y: 0
+    z: 0.2363
+    roll: 0
+    pitch: 0
+    yaw: 0
+  upper_arm:
+    x: 0
+    y: 0
+    z: 0
+    roll: 1.570796327
+    pitch: 0
+    yaw: 0
+  forearm:
+    x: -0.637
+    y: 0
+    z: 0
+    roll: 0
+    pitch: 0
+    yaw: 0
+  wrist_1:
+    x: -0.5037
+    y: 0
+    z: 0.201
+    roll: 0
+    pitch: 0
+    yaw: 0
+  wrist_2:
+    x: 0
+    y: -0.1593
+    z: -3.267297616249225e-11
+    roll: 1.570796327
+    pitch: 0
+    yaw: 0
+  wrist_3:
+    x: 0
+    y: 0.1543
+    z: -3.1647459019915597e-11
+    roll: 1.570796326589793
+    pitch: 3.141592653589793
+    yaw: 3.141592653589793
+  hash: calib_12001109639981648826
+offsets:
+  shoulder_offset: 0.26
+  elbow_offset: 0.043
+inertia_parameters:
+  base_mass: 4.0
+  shoulder_mass: 16.343
+  upper_arm_mass: 28.542
+  forearm_mass: 7.156
+  wrist_1_mass: 3.054
+  wrist_2_mass: 3.126
+  wrist_3_mass: 0.926
+  shoulder_radius: x0.060
+  upper_arm_radius: x0.054
+  elbow_radius: x0.060
+  forearm_radius: x0.040
+  wrist_radius: x0.045
+  links:
+    base:
+      radius: 0.075
+      length: 0.038
+  center_of_mass:
+    shoulder_cog:
+      x: -0.0001
+      y: -0.0069
+      z: -0.06
+    upper_arm_cog:
+      x: -0.2476
+      y: 0.0
+      z: 0.2103
+    forearm_cog:
+      x: -0.278
+      y: 0.0
+      z: 0.0629
+    wrist_1_cog:
+      x: 0.0
+      y: -0.0353
+      z: -0.0048
+    wrist_2_cog:
+      x: 0.0
+      y: 0.0341
+      z: -0.0046
+    wrist_3_cog:
+      x: 0.0
+      y: 0.0
+      z: -0.0293
+  rotation:
+    shoulder:
+      roll: 1.570796326794897
+      pitch: 0
+      yaw: 0
+    upper_arm:
+      roll: 0
+      pitch: 0
+      yaw: 0
+    forearm:
+      roll: 0
+      pitch: 0
+      yaw: 0
+    wrist_1:
+      roll: 1.570796326794897
+      pitch: 0
+      yaw: 0
+    wrist_2:
+      roll: -1.570796326794897
+      pitch: 0
+      yaw: 0
+    wrist_3:
+      roll: 0
+      pitch: 0
+      yaw: 0
+  tensor:
+    shoulder:
+      ixx: 0.03351
+      ixy: 2.0e-05
+      ixz: -1.0e-05
+      iyy: 0.03374
+      iyz: 0.00374
+      izz: 0.021
+    upper_arm:
+      ixx: 0.02796
+      ixy: -0.0001
+      ixz: -0.0072
+      iyy: 0.47558
+      iyz: 3.0e-05
+      izz: 0.47635
+    forearm:
+      ixx: 0.01091
+      ixy: 6.0e-05
+      ixz: 0.01012
+      iyy: 0.1206
+      iyz: 1.0e-05
+      izz: 0.11714
+    wrist_1:
+      ixx: 0.00609
+      ixy: -1.0e-05
+      ixz: 0.0
+      iyy: 0.00245
+      iyz: 0.00083
+      izz: 0.00579
+    wrist_2:
+      ixx: 0.00389
+      ixy: 1.0e-05
+      ixz: 0.0
+      iyy: 0.00219
+      iyz: -0.00045
+      izz: 0.00363
+    wrist_3:
+      ixx: 0.00117
+      ixy: 0.0
+      ixz: 0.0
+      iyy: 0.00118
+      iyz: 0.0
+      izz: 0.00084
+mesh_files:
+  # modify the mesh name and path here to have the XACRO pointed to correct location
+  base:
+    visual:
+      mesh:
+        path: ur/meshes/ur20/visual/base.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur20/collision/base.stl
+  shoulder:
+    visual:
+      mesh:
+        path: ur/meshes/ur20/visual/shoulder.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur20/collision/shoulder.stl
+  upper_arm:
+    visual:
+      mesh:
+        path: ur/meshes/ur30/visual/upperarm.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur30/collision/upperarm.stl
+  forearm:
+    visual:
+      mesh:
+        path: ur/meshes/ur30/visual/forearm.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur30/collision/forearm.stl
+  wrist_1:
+    visual:
+      mesh:
+        path: ur/meshes/ur20/visual/wrist1.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur20/collision/wrist1.stl
+    visual_offset: -0.0775
+  wrist_2:
+    visual:
+      mesh:
+        path: ur/meshes/ur20/visual/wrist2.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur20/collision/wrist2.stl
+    visual_offset: -0.0749
+  wrist_3:
+    visual:
+      mesh:
+        path: ur/meshes/ur20/visual/wrist3.dae
+    collision:
+      mesh:
+        path: ur/meshes/ur20/collision/wrist3.stl
+    visual_offset: -0.07

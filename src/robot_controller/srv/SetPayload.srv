@@ -1,0 +1,9 @@
+# Configure the payload attached to the robot flange.
+# payload.inertia: mass (m), center of mass (com) and inertia tensor about the center of mass,
+# all expressed in payload.header.frame_id. The frame must be rigidly attached to the flange
+# (e.g. tool0 or a tool TCP frame); an empty frame_id means the flange frame itself.
+geometry_msgs/InertiaStamped payload
+builtin_interfaces/Duration  transition_time  # time over which the robot ramps to the new payload; 0 = immediately
+---
+bool   success
+string error_message  # reason of the failure; empty on success

@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!-- Gazebo (gz_ros2_control) variant of ur_ros2_control, adapted from the station package's gz_sim.urdf.xacro.
+     Only the joints are simulated: the UR sensors and GPIOs (robot mode, safety mode, payload, ...) have no
+     Gazebo counterpart. -->
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <xacro:include filename="ur_joint_control.urdf.xacro"/>
+
+  <!-- controllers_file: absolute path of the ros2_control controllers YAML loaded by gz_ros2_control -->
+  <xacro:macro name="ur_gz_ros2_control" params="name tf_prefix initial_positions controllers_file">
+    <ros2_control name="${name}" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </hardware>
+
+      <xacro:ur_joint_control_description
+        tf_prefix="${tf_prefix}"
+        initial_positions="${initial_positions}"
+      />
+    </ros2_control>
+
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>${controllers_file}</parameters>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+</robot>
