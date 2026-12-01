@@ -15,9 +15,11 @@ threads the end state of one group into the start state of the next, and runs
 **look-ahead planning** asynchronously so the next group is planned while the
 current one executes.
 
-Launch support currently targets Universal Robots (UR), in both **Gazebo
-simulation** and on **real hardware**, but the launch layer is structured so
-additional robot families can be added without touching the node code.
+The robot hardware (driver, robot state, payload) is handled by a separate
+robot controller node (package `robot_controller`), which this node configures,
+activates and supervises. The robot is described by static URDF and SRDF files;
+in simulation the launch file also starts a headless Gazebo server and spawns the
+robot from the same URDF.
 
 ## Highlights
 
@@ -32,6 +34,8 @@ additional robot families can be added without touching the node code.
 - Goal-level constraint validation (workspace box, orientation tolerances,
 	speed/acceleration caps) with per-joint C-space limits enforced globally
 - Goal cancellation support (including the MoveIt cancellation workaround topic)
+- Robot controller supervision: activates the robot controller, deactivates it on a
+	robot fault, reports the fault on `/fault` and re-activates it periodically
 - Sim/real branching handled entirely at the launch layer (`simulated` arg)
 
 ## Package Layout
@@ -44,15 +48,13 @@ src/movement_controller/
 |- movement_controller/
 |  |- movement_controller.py              # MovementController lifecycle node
 |  |- models/                             # Pydantic DTOs (goal, path, constraints, plan, session)
-|  |- services/                           # PlanningCoordinator + PILZ/OMPL/base planner services
+|  |- services/                           # PlanningCoordinator, PILZ/OMPL planners, RobotControllerSupervisor
 |  |- enums/                              # MotionType / CircType / FeedbackStatus enums
 |  |- exceptions/                         # domain exceptions
 |  `- utils/                              # TrajectoryGrouper
 |- launch/
-|  |- launch.py                           # generic dispatcher (vendor/sim resolution)
-|  `- ur_launch/                          # UR vendor launches
-|     |- gz_sim.launch.py                 # UR in Gazebo simulation
-|     `- hardware.launch.py               # UR on real hardware
+|  |- launch.py                           # robot description, MoveIt, this node, world managers (+ Gazebo)
+|  `- rviz.launch.py                      # RViz with MoveIt (used by rviz_gui)
 |- config/
 |  |- joint_limits.yaml                   # velocity/accel + position (C-space) limits
 |  |- pilz_cartesian_limits.yaml          # cartesian speed/accel caps
@@ -60,12 +62,11 @@ src/movement_controller/
 |  |- moveit_controllers.yaml
 |  |- ompl_planning.yaml
 |  |- pilz_industrial_motion_planner_planning.yaml
-|  |- moveit.rviz
-|  `- ur/                                 # UR controllers + initial positions
-|- srdf/ur/                               # UR semantic description (xacro)
-|- urdf/ur/                               # UR description (xacro)
-|- world/default.world                    # default Gazebo world
-|- scripts/movement_controller            # installed console entry point
+|  `- moveit.rviz
+|- scripts/
+|  |- movement_controller                 # installed console entry point
+|  |- gazebo_gui                          # Gazebo GUI attached to the running server
+|  `- rviz_gui                            # RViz with the MoveIt motion planning plugin
 `- tests/
 	 |- unit/
 	 `- integration/
@@ -77,7 +78,8 @@ src/movement_controller/
 - ROS 2 Jazzy
 - MoveIt 2 for Jazzy (with PILZ and OMPL planning pipelines)
 - Gazebo Harmonic + `ros_gz_sim` / `ros_gz_bridge` / `gz_ros2_control` (simulation)
-- UR ROS 2 driver (`ur_robot_driver`) for UR hardware/sim
+- `robot_controller` package (robot driver supervision, e.g. `ur_robot_driver` for UR)
+- `world_manager` package (MoveIt and Gazebo world managers)
 - Python 3.11+
 
 If you are working in this repository's devcontainer, these are mostly already
@@ -102,12 +104,21 @@ source install/setup.bash
 
 ## Run
 
-The generic launch file resolves the robot family from `model`, then includes the
-matching vendor launch (`gz_sim.launch.py` when `simulated:=true`,
-`hardware.launch.py` when `simulated:=false`) alongside `move_group`, RViz, and
-this node.
+`launch.py` starts, from static (non-xacro) URDF and SRDF files:
 
-Launch in simulation (default):
+- `robot_state_publisher` (publishes `/robot_description`, which the robot's
+	ros2_control controller manager also consumes),
+- `move_group` (PILZ + OMPL pipelines) and this node,
+- `moveit2_world_manager` and, when simulated, `gazebo_world_manager`,
+- when `simulated:=true`: a headless Gazebo server with `world_file`, the `/clock`
+	bridge and the robot spawned from the URDF under the model name `station`.
+
+The robot controller is launched separately (`robot_controller` package) and is
+configured and activated by this node. In simulation use the URDF with the
+`gz_ros2_control` hardware plugin, on real hardware the URDF with the vendor
+hardware interface.
+
+Launch in simulation:
 
 ```bash
 source /opt/venv/bin/activate
@@ -115,38 +126,72 @@ source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 
 ros2 launch movement_controller launch.py \
-	model:=ur10 \
 	simulated:=true \
-	rviz:=true \
-	debug:=false
+	urdf_file_path:=/abs/path/simulated_station.urdf \
+	srdf_file_path:=/abs/path/station.srdf \
+	world_file:=/abs/path/station.world
+ros2 launch robot_controller simulated_robot_controller.launch.py
 ```
 
-Launch against real hardware:
+Launch against real hardware (e.g. a UR10e):
 
 ```bash
 ros2 launch movement_controller launch.py \
-	model:=ur10 \
 	simulated:=false \
-	ip_address:=192.168.1.9 \
-	rviz:=true
+	urdf_file_path:=/abs/path/real_station.urdf \
+	srdf_file_path:=/abs/path/station.srdf
+ros2 launch robot_controller ur_robot_controller.launch.py ur_type:=ur10e robot_ip:=192.168.1.9
 ```
 
-Common launch arguments:
+Launch arguments:
 
-- `model` (default `ur10`) — robot model; the vendor family is derived from it
-	(supported UR models: `ur3/ur5/ur10`, `ur3e/ur5e/ur7e/ur10e/ur12e/ur16e`,
-	`ur8long`, `ur15/ur18/ur20/ur30`)
-- `simulated` (`true`/`false`, default `true`) — Gazebo sim vs. real hardware;
-	selects the vendor launch file and drives `use_sim_time`
-- `ip_address` (default `192.168.1.9`) — robot controller IP (real hardware)
-- `rviz` (`true`/`false`, default `true`)
+- `simulated` (`true`/`false`, default `true`) — Gazebo simulation vs. real
+	hardware; drives `use_sim_time` of every node of this launch
+- `urdf_file_path` (required) — absolute path of the static URDF
+- `srdf_file_path` (required) — absolute path of the static SRDF
+- `world_file` — Gazebo world (required when simulated); the world manager's
+	world name is read from it
+- `robot_controller_node_name` (default `robot_controller`) — robot controller node
+	managed by this node
+- `world_manager_config_file` (default `world_manager/config/world_manager.yaml`)
 - `debug` (`true`/`false`, default `false`) — sets node log level to DEBUG
-- `world_file` — Gazebo world (default `world/default.world`, simulation only)
-- `urdf_file` / `srdf_file` — robot description / semantic xacro paths
-- `gazebo_gui` (`true`/`false`, default `true`) — start Gazebo with GUI
-- `gz_resource_path` — extra Gazebo resource path
 
-> Note: `use_sim_time` is not a user argument — it is derived from `simulated`.
+### GUIs (RViz and Gazebo)
+
+`launch.py` starts no GUI (Gazebo runs headless). Start the GUIs on demand, in
+another shell, while the launch is running:
+
+```bash
+source /opt/venv/bin/activate
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+```
+
+- **Gazebo GUI** (simulation only) — attaches to the running Gazebo server; closing
+	it does not stop the simulation:
+
+	```bash
+	ros2 run movement_controller gazebo_gui
+	```
+
+	It is `gz sim -g`; extra arguments are passed on (e.g. `-v 4`).
+- **RViz** with the MoveIt motion planning plugin (`config/moveit.rviz`), using the
+	same static URDF and SRDF as `launch.py`:
+
+	```bash
+	ros2 run movement_controller rviz_gui \
+		urdf_file_path:=/abs/path/simulated_station.urdf \
+		srdf_file_path:=/abs/path/station.srdf
+	```
+
+	Arguments: `urdf_file_path` and `srdf_file_path` (required, absolute paths) and
+	`simulated` (`true`/`false`, default `true`; use `simulated:=false` with real
+	hardware so RViz uses wall-clock time).
+
+Both GUIs need a display: inside the devcontainer `DISPLAY` must be set and X access
+granted on the host (`sudo -i xhost +local:`, see [Build](#build)). They must also see
+the same middleware as the launch: the same `ROS_DOMAIN_ID` for RViz and, if set,
+the same `GZ_PARTITION`/`GZ_IP` for the Gazebo GUI.
 
 ### Lifecycle Activation
 
@@ -164,9 +209,33 @@ ros2 lifecycle get /movement_controller
 ```
 
 `on_configure` reads and validates all constraint/OMPL parameters and builds the
-`PlanningCoordinator`; `on_activate` waits for the PILZ `plan_sequence_path`
-service and creates the action server, the session services plus the MoveIt
-`execute_trajectory` action client.
+`PlanningCoordinator` and the robot controller supervisor; `on_activate` first
+configures (if needed) and activates the robot controller — the activation fails
+with the robot controller's transition error if that fails — then waits for the
+PILZ `plan_sequence_path` service and creates the action server, the session
+services plus the MoveIt `execute_trajectory` action client. Deactivating and
+cleaning up this node also deactivates and cleans up the robot controller.
+
+## Robot Controller Supervision
+
+While active, the node subscribes to `<robot_controller>/robot_state`
+(`robot_controller/msg/RobotState`, latched) and watches the robot controller's
+lifecycle state. A state other than `OPERATIONAL`, or the robot controller leaving
+`active`, is a fault:
+
+1. the running goal is aborted (its error message names the robot fault) and new
+	goals are rejected,
+2. the robot controller is deactivated,
+3. `/fault` (`station_utils/msg/Fault`, latched) is published with `fault: true` and
+	a description of the fault,
+4. every `robot_controller_retry_period_s` the robot controller is activated again.
+	A failed attempt updates the `/fault` message with the robot controller's
+	transition error (`Unknown fault with robot controller` if none was reported);
+	a successful one publishes `fault: false` and goals are accepted again.
+
+The robot controller never changes its own lifecycle state; recovery from e.g. a
+protective stop happens when the cause is resolved and the next re-activation
+succeeds.
 
 ## Action Interface
 
@@ -206,7 +275,8 @@ their own clock inside the feedback callback drifts by the feedback and service
 round-trip and can slide into the next movement.
 
 The stamp is only as good as the controller's "goal reached" signal. In
-simulation, `config/ur/controllers.yaml` therefore does two things. It raises
+simulation, `robot_controller/config/ur/controllers.yaml` (referenced by the
+simulation URDF's `gz_ros2_control` plugin) therefore does two things. It raises
 gz_ros2_control's `position_proportional_gain` to 1.0, which cuts the tracking lag
 from 80 ms to 8 ms. It also uses tight JTC goal tolerances (0.001 rad, stopped
 below 0.01 rad/s, `goal_time` 1.0 s), so a group completes only once the arm has
@@ -322,6 +392,12 @@ The node declares and validates these parameters:
 	`plan_sequence_path` service during `on_activate`
 - `session_timeout_s` (default `10.0`) — default movement session timeout in
 	seconds (used when a caller sends `-1`); must be `> 0`
+- `robot_controller_node_name` (default `robot_controller`) — robot controller
+	node configured, activated and supervised by this node
+- `robot_controller_retry_period_s` (default `5.0`) — period of the re-activation
+	attempts of a faulted robot controller
+- `robot_controller_transition_timeout_s` (default `45.0`) — timeout of one
+	lifecycle transition of the robot controller (a UR activation starts the driver)
 - Workspace bounding box (metres; `±1e9` sentinels = unconstrained):
 	- `constraints.workspace.x_min`, `x_max`
 	- `constraints.workspace.y_min`, `y_max`
@@ -384,7 +460,16 @@ python -m pytest src/movement_controller/tests/integration -v
 
 - Action server unavailable:
 	- Ensure the lifecycle node is `active`.
-	- Verify `move_group` and the UR driver (or Gazebo sim) launched successfully.
+	- Verify `move_group` and the robot controller launch (or Gazebo sim) started successfully.
+- Activation fails with `Robot controller activation failed: ...`:
+	- The robot controller's reason follows; e.g. a UR robot that is powered off,
+		in a protective stop or not reachable. Fix the robot, then activate again.
+- Goals rejected with `robot is not operational`:
+	- Check `/fault`; the node retries the robot controller activation every
+		`robot_controller_retry_period_s`.
+- Planning fails with `CheckStartStateCollision ... contact(s) detected`:
+	- The SRDF does not disable the collisions between links that touch in the
+		URDF; generate the SRDF for the same robot cell as the URDF.
 - Planning service unavailable:
 	- Confirm the PILZ sequence service exists:
 		`ros2 service list | grep plan_sequence_path`

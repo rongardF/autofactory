@@ -48,6 +48,7 @@ from movement_controller.models import PlanResultDTO, TrajectoryGoalDTO
 from movement_controller.models.constraint_config_dto import ConstraintConfigDTO
 from movement_controller.services import PlanningCoordinator
 from movement_controller.movement_controller import MovementController
+from station_utils.models.node_manager_result_dto import NodeManagerResultDTO
 
 # Resolve TYPE_CHECKING forward reference so Pydantic can instantiate PlanResultDTO in tests.
 PlanResultDTO.model_rebuild(_types_namespace={'MotionSequenceResponse': object})
@@ -385,8 +386,17 @@ def test_on_activate_returns_failure_when_planner_not_configured(node):
     assert result == TransitionCallbackReturn.FAILURE
 
 
+def _operational_supervisor() -> MagicMock:
+    supervisor = MagicMock()
+    supervisor.is_operational = True
+    supervisor.ensure_active.return_value = NodeManagerResultDTO(success=True)
+    supervisor.deactivate_robot_controller.return_value = NodeManagerResultDTO(success=True)
+    return supervisor
+
+
 def test_on_activate_returns_failure_when_service_unavailable(node):
     """on_activate() returns FAILURE when wait_for_service times out."""
+    node._supervisor = _operational_supervisor()
     mock_planner = MagicMock(spec=PlanningCoordinator)
     mock_planner.wait_for_service.return_value = False
     node._planner_service = mock_planner
@@ -397,11 +407,13 @@ def test_on_activate_returns_failure_when_service_unavailable(node):
     assert result == TransitionCallbackReturn.FAILURE
     mock_planner.on_activate.assert_called_once()
     mock_planner.wait_for_service.assert_called_once()
+    node._supervisor.deactivate_robot_controller.assert_called_once()
     node._planner_service = None  # reset
 
 
 def test_on_activate_calls_planner_on_activate_and_wait_for_service(node):
     """on_activate() calls planner.on_activate() then planner.wait_for_service()."""
+    node._supervisor = _operational_supervisor()
     mock_planner = MagicMock(spec=PlanningCoordinator)
     mock_planner.wait_for_service.return_value = True
     node._planner_service = mock_planner

@@ -213,20 +213,31 @@ if(BUILD_TESTING)
     TIMEOUT 60
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   )
+
+  ament_add_pytest_test(test_robot_controller_supervision
+    "tests/unit/test_robot_controller_supervision.py"
+    APPEND_ENV PYTHONPATH=${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_py
+    ENV PYTEST_ADDOPTS=--import-mode=importlib
+    TIMEOUT 60
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  )
 endif()
 
 # --------------------------------------------------------------------------
 # Install executable scripts
 # --------------------------------------------------------------------------
 install(
-  PROGRAMS scripts/movement_controller
+  PROGRAMS
+    scripts/movement_controller
+    scripts/gazebo_gui
+    scripts/rviz_gui
   DESTINATION lib/${PROJECT_NAME}
 )
 
 # --------------------------------------------------------------------------
-# Install launch, config, urdf, world and srdf files
+# Install launch and config files
 # --------------------------------------------------------------------------
-install(DIRECTORY config launch srdf urdf world
+install(DIRECTORY config launch
   DESTINATION share/${PROJECT_NAME}
 )
 

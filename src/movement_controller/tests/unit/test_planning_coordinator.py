@@ -140,6 +140,8 @@ def _build_coordinator(
     coord._pilz = _sync_planner(pilz_dtos or [], pilz_calls)
     coord._ompl = _sync_planner(ompl_dtos or [], ompl_calls)
     coord._scene_client = scene_client
+    # Stand in for a received /robot_description so 'tool0' paths pass through unresolved.
+    coord._frame_resolver._link_names = {'base_link', 'tool0'}
     return coord, pilz_calls, ompl_calls
 
 

@@ -40,6 +40,7 @@ from movement_controller.msg import TrajectoryPath
 from movement_controller.services import PlanningCoordinator
 from movement_controller.srv import CloseSession, InSession
 from movement_controller.movement_controller import MovementController
+from station_utils.models.node_manager_result_dto import NodeManagerResultDTO
 
 _UUID1 = '00000000-0000-4000-8000-000000000001'
 
@@ -77,8 +78,18 @@ def _goal(session_id: str = '') -> MagicMock:
     return goal
 
 
+def _operational_supervisor() -> MagicMock:
+    supervisor = MagicMock()
+    supervisor.is_operational = True
+    supervisor.ensure_active.return_value = NodeManagerResultDTO(success=True)
+    supervisor.deactivate_robot_controller.return_value = NodeManagerResultDTO(success=True)
+    return supervisor
+
+
 def _configure(node: MovementController) -> None:
-    with patch('movement_controller.movement_controller.PlanningCoordinator') as coordinator:
+    with patch('movement_controller.movement_controller.PlanningCoordinator') as coordinator, \
+         patch('movement_controller.movement_controller.RobotControllerSupervisor',
+               return_value=_operational_supervisor()):
         coordinator.return_value = MagicMock(spec=PlanningCoordinator)
         assert node.on_configure(LifecycleState(label='unconfigured', state_id=1)) == TransitionCallbackReturn.SUCCESS
 

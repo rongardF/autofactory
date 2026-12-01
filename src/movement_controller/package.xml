@@ -53,10 +53,12 @@
   <exec_depend>ros_gz_sim</exec_depend>
   <exec_depend>ros_gz_bridge</exec_depend>
   <exec_depend>gz_ros2_control</exec_depend>
+  <!-- moveit_configs_utils expands the robot description files with xacro -->
   <exec_depend>xacro</exec_depend>
-
-  <!-- UR dependencies -->
-  <exec_depend>ur_robot_driver</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>world_manager</exec_depend>
+  <exec_depend>robot_controller</exec_depend>
+  <exec_depend>lifecycle_msgs</exec_depend>
   
   <!-- Marks this package as containing ROS2 interface definitions -->
   <member_of_group>rosidl_interface_packages</member_of_group>

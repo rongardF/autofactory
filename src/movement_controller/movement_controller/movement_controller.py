@@ -41,6 +41,7 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.lifecycle.node import LifecycleState, TransitionCallbackReturn
 from rclpy.publisher import Publisher
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.service import Service
 
 from std_msgs.msg import String
@@ -50,6 +51,7 @@ from moveit_msgs.action import (
     ExecuteTrajectory as MoveItExecuteTrajectory
 )
 from station_utils.autofactory_base_node import AutofactoryBaseNode
+from station_utils.msg import Fault
 
 from movement_controller.action import ExecuteTrajectory
 from movement_controller.srv import CloseSession, InSession
@@ -59,8 +61,12 @@ from movement_controller.exceptions import (
 from movement_controller.enums.feedback_status_enum import FeedbackStatusEnum
 from movement_controller.models import TrajectoryGoalDTO, ConstraintConfigDTO
 from movement_controller.services.planning_coordinator import PlanningCoordinator
+from movement_controller.services.robot_controller_supervisor import RobotControllerSupervisor
 from movement_controller.services.session_manager import SessionManager
 from movement_controller.utils.trajectory_grouper import TrajectoryGrouper
+
+FAULT_TOPIC = '/fault'
+FAULT_QOS = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
 
 class MovementController(AutofactoryBaseNode):
@@ -90,6 +96,10 @@ class MovementController(AutofactoryBaseNode):
         self._session_manager: SessionManager | None = None
         self._in_session_service: Service | None = None
         self._close_session_service: Service | None = None
+        self._supervisor: RobotControllerSupervisor | None = None
+        self._fault_pub: Publisher | None = None
+        self._fault_lock: Lock = Lock()
+        self._last_fault: tuple[bool, str] | None = None
 
         # region: parameters
         self.declare_parameter(
@@ -107,6 +117,23 @@ class MovementController(AutofactoryBaseNode):
             'session_timeout_s',
             10.0,
             ParameterDescriptor(description='Default movement session timeout in seconds, used when a caller requests -1. Must be > 0.'),
+        )
+
+        # Robot controller supervision parameters
+        self.declare_parameter(
+            'robot_controller_node_name',
+            'robot_controller',
+            ParameterDescriptor(description='Name of the robot controller node configured and activated by this node'),
+        )
+        self.declare_parameter(
+            'robot_controller_retry_period_s',
+            5.0,
+            ParameterDescriptor(description='Period (s) of the re-activation attempts of a faulted robot controller'),
+        )
+        self.declare_parameter(
+            'robot_controller_transition_timeout_s',
+            45.0,
+            ParameterDescriptor(description='Timeout (s) of one lifecycle transition of the robot controller'),
         )
 
         # Workspace bounding box constraint parameters
@@ -300,6 +327,16 @@ class MovementController(AutofactoryBaseNode):
                 on_expired=lambda sid: self.get_logger().warning(f'Movement session {sid} expired'),
             )
             self.get_logger().info(f'Session manager ready: default timeout {session_timeout_s}s')
+
+            self._supervisor = RobotControllerSupervisor(
+                node=self,
+                robot_controller_node_name=self.get_parameter('robot_controller_node_name').value,
+                retry_period_s=self.get_parameter('robot_controller_retry_period_s').value,
+                transition_timeout_s=self.get_parameter('robot_controller_transition_timeout_s').value,
+                on_fault=self._on_robot_fault,
+                on_recovered=self._on_robot_recovered,
+            )
+            self.get_logger().info(f'Supervising robot controller {self._supervisor.robot_controller_name}')
         except ValidationError as e:
             self.get_logger().error(f'Constraint parameter validation failed: {e}')
             self._planner_service = None  # ensure planner service is not used if validation fails
@@ -314,6 +351,42 @@ class MovementController(AutofactoryBaseNode):
         return TransitionCallbackReturn.SUCCESS
 
     def on_activate(self, state: LifecycleState) -> TransitionCallbackReturn:
+        """Activate the robot controller, then the motion interfaces, then start supervising the robot.
+
+        The activation fails if the robot controller cannot be activated (its transition
+        error is part of this node's transition error). If the motion interfaces cannot be
+        created afterwards, the robot controller is deactivated again.
+
+        :param state: Lifecycle state being transitioned from.
+        :type state: LifecycleState
+        :returns: ``SUCCESS`` if the robot controller and all components are active, ``FAILURE`` otherwise.
+        :rtype: TransitionCallbackReturn
+        """
+        if self._supervisor is None:
+            self.get_logger().error('Robot controller supervisor not initialised during on_activate')
+            self._publish_transition_error('Robot controller supervisor not initialised during on_activate')
+            return TransitionCallbackReturn.FAILURE
+        self.get_logger().info(f'Activating robot controller {self._supervisor.robot_controller_name}')
+        robot_result = self._supervisor.ensure_active()
+        if not robot_result.success:
+            message = f'Robot controller activation failed: {robot_result.error_message}'
+            self.get_logger().error(message)
+            self._publish_transition_error(message)
+            return TransitionCallbackReturn.FAILURE
+
+        result = self._activate_motion_interfaces(state)
+        if result != TransitionCallbackReturn.SUCCESS:
+            self._deactivate_robot_controller()
+            return result
+
+        self._fault_pub = self.create_publisher(Fault, FAULT_TOPIC, FAULT_QOS)
+        with self._fault_lock:
+            self._last_fault = None
+        self._publish_fault(False, '')
+        self._supervisor.start()
+        return TransitionCallbackReturn.SUCCESS
+
+    def _activate_motion_interfaces(self, state: LifecycleState) -> TransitionCallbackReturn:
         """Activate the node: start the planner service, create the action server and clients.
 
         Activates :class:`PlanningCoordinator` and waits for the
@@ -423,6 +496,8 @@ class MovementController(AutofactoryBaseNode):
         :rtype: TransitionCallbackReturn
         """
         self.get_logger().info(f'Deactivating from state: {state.label}')
+        if self._supervisor is not None:
+            self._supervisor.stop()
         if self._planner_service is not None:
             self.get_logger().debug('Cancelling planner service and deactivating during on_deactivate')
             self._planner_service.cancel()  # ensure any ongoing planning is stopped if deactivated mid-plan
@@ -457,6 +532,11 @@ class MovementController(AutofactoryBaseNode):
 
         self._trajectory_goal = None
 
+        if self._fault_pub is not None:
+            self.destroy_publisher(self._fault_pub)
+            self._fault_pub = None
+        self._deactivate_robot_controller()
+
         return TransitionCallbackReturn.SUCCESS
 
     def on_cleanup(self, state: LifecycleState) -> TransitionCallbackReturn:
@@ -471,6 +551,12 @@ class MovementController(AutofactoryBaseNode):
         :rtype: TransitionCallbackReturn
         """
         self.get_logger().info(f'Cleaning up from state: {state.label}')
+        if self._supervisor is not None:
+            result = self._supervisor.cleanup_robot_controller()
+            if not result.success:
+                self.get_logger().error(f'Robot controller cleanup failed: {result.error_message}')
+            self._supervisor.destroy()
+            self._supervisor = None
         self._planner_service = None
         self._trajectory_goal = None
         self._session_manager = None
@@ -496,6 +582,43 @@ class MovementController(AutofactoryBaseNode):
     def _now_s(self) -> float:
         """Current node-clock time in seconds (honours ``use_sim_time``)."""
         return self.get_clock().now().nanoseconds / 1e9
+
+    def _deactivate_robot_controller(self) -> None:
+        """Deactivate the robot controller if it is active; failures are logged."""
+        if self._supervisor is None:
+            return
+        result = self._supervisor.deactivate_robot_controller()
+        if not result.success:
+            self.get_logger().error(f'Robot controller deactivation failed: {result.error_message}')
+
+    def _stop_motion(self) -> None:
+        """Stop planning and the running MoveIt execution (the executing goal then fails)."""
+        if self._planner_service is not None:
+            self._planner_service.cancel()
+        if self._cancellation_pub is not None:
+            self._cancellation_pub.publish(String(data="stop"))
+
+    def _publish_fault(self, fault: bool, message: str) -> None:
+        """Publish the fault state on ``/fault`` if it changed."""
+        with self._fault_lock:
+            publisher = self._fault_pub
+            if publisher is None or self._last_fault == (fault, message):
+                return
+            self._last_fault = (fault, message)
+            msg = Fault()
+            msg.fault = fault
+            msg.message = message if fault else ''
+            msg.source_node = self.get_fully_qualified_name() if fault else ''
+            publisher.publish(msg)
+
+    def _on_robot_fault(self, message: str) -> None:
+        """Supervisor callback: stop the motion and report the fault."""
+        self._stop_motion()
+        self._publish_fault(True, message)
+
+    def _on_robot_recovered(self) -> None:
+        """Supervisor callback: the robot is operational again."""
+        self._publish_fault(False, '')
 
     def _destroy_session_services(self) -> None:
         """Destroy the session services if they exist."""
@@ -572,6 +695,8 @@ class MovementController(AutofactoryBaseNode):
         error_message: str,
         completed_ids: list[str]
     ) -> ExecuteTrajectory.Result:
+        if self._supervisor is not None and not self._supervisor.is_operational:
+            error_message = f'{error_message} (robot fault: {self._supervisor.fault_message})'
         self.get_logger().debug(f'Generating failure result with error message: {error_message}')
         result = ExecuteTrajectory.Result()
         result.success = False
@@ -624,6 +749,9 @@ class MovementController(AutofactoryBaseNode):
         return response
 
     def _goal_callback(self, goal: ExecuteTrajectory.Goal) -> GoalResponse:
+        if self._supervisor is not None and not self._supervisor.is_operational:
+            self.get_logger().error(f'Goal rejected: robot is not operational - {self._supervisor.fault_message}')
+            return GoalResponse.REJECT
         # Session and one-goal-at-a-time checks run under the same lock so they are atomic
         with self._executing_lock:
             if self._session_manager is not None and not self._session_manager.is_goal_allowed(goal.session_id):

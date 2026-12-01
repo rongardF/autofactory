@@ -8,7 +8,7 @@ Shared code for all Autofactory ROS 2 packages.
 | `station_utils.services.node_manager.NodeManager` | Drive / observe one other lifecycle node (transitions, parameters, state callbacks, transition errors) |
 | `station_utils.services.ros2_launch.Ros2Launch` | Run, monitor and stop one launch file as a child process |
 | `station_utils/msg/TransitionError.msg` | Reason a node's transition failed |
-| `station_utils/msg/Fault.msg` | Reserved for future use |
+| `station_utils/msg/Fault.msg` | Fault state of a node; published latched on `/fault` by any node that is experiencing a fault that is critical for the station |
 
 ## AutofactoryBaseNode
 
